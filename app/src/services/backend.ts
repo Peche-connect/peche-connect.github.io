@@ -140,6 +140,13 @@ export function surChangementSession(f: (connecte: boolean) => void) {
 
 // ───────── Profil ─────────
 async function utilisateur(): Promise<User | null> { await auth().authStateReady(); return _auth.currentUser; }
+/** Compte connecté, pour l'afficher (« Connecté avec … »). */
+export async function compteConnecte(): Promise<{ email: string; fournisseur: 'google' | 'apple' | 'email' } | null> {
+  const u = await utilisateur();
+  if (!u) return null;
+  const p = u.providerData.map((x) => x.providerId);
+  return { email: u.email ?? '', fournisseur: p.includes('google.com') ? 'google' : p.includes('apple.com') ? 'apple' : 'email' };
+}
 async function droits(rafraichir = false) {
   const u = await utilisateur(); if (!u) return null;
   return (await u.getIdTokenResult(rafraichir)).claims as { role?: string; etalId?: string; verifie?: boolean };
