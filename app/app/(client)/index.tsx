@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BanniereInstaller } from '../../src/components/BanniereInstaller';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
@@ -50,6 +51,7 @@ export default function Accueil() {
         {FILTRES.map((x) => <Chip key={x} titre={x} actif={filtre === x} onPress={() => setFiltre(x)} />)}
       </ScrollView>
       <ScrollView contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>
+        {filtre === 'Tout' && !q ? <BanniereInstaller /> : null}
         {filtre === 'Tout' && !q ? (
           <View style={st.bandeau}>
             <View style={{ width: '58%', gap: 6 }}>
