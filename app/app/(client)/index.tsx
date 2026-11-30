@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BanniereInstaller } from '../../src/components/BanniereInstaller';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
@@ -39,7 +40,7 @@ export default function Accueil() {
             </Pressable>
           </View>
           {app.e.session ? <Rond label="Mon compte" onPress={() => router.push('/compte')}><IcCompte /></Rond>
-            : <Pressable accessibilityRole="button" onPress={() => router.push('/connexion')} style={{ backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9 }}><T tresGras style={{ fontSize: 13 }}>Se connecter</T></Pressable>}
+            : <Pressable accessibilityRole="button" onPress={() => router.push('/connexion')} style={{ backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9 }}><T tresGras style={{ fontSize: 13 }}>{app.e.profilIncomplet ? 'Terminer l’inscription' : 'Se connecter'}</T></Pressable>}
         </View>
         <View style={st.recherche}>
           <IcLoupe couleur={c.gris} taille={18} />
@@ -50,6 +51,7 @@ export default function Accueil() {
         {FILTRES.map((x) => <Chip key={x} titre={x} actif={filtre === x} onPress={() => setFiltre(x)} />)}
       </ScrollView>
       <ScrollView contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>
+        {filtre === 'Tout' && !q ? <BanniereInstaller /> : null}
         {filtre === 'Tout' && !q ? (
           <View style={st.bandeau}>
             <View style={{ width: '58%', gap: 6 }}>

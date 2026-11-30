@@ -10,6 +10,7 @@ import * as B from '../src/services/backend';
 import { changer as changerTaille, TAILLES, useEchelle } from '../src/taille';
 import { MODE_DEMO, useApp } from '../src/store';
 import { couleurs as c } from '../src/theme';
+import { etatNotificationsWeb, type EtatNotifs } from '../src/web';
 
 export default function Compte() {
   const app = useApp();
@@ -57,13 +58,20 @@ export default function Compte() {
         {s?.role !== 'pecheur' ? (
           <View style={{ gap: 8 }}>
             <T tresGras style={{ fontSize: 16 }}>Alertes d’arrivage</T>
-            <T gris petit>Recevez une notification quand un pêcheur débarque ces espèces (appli installée).</T>
+            <T gris petit>Recevez une notification quand un pêcheur débarque ces espèces.</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {ESPECES.map((x) => { const oui = app.e.suivis.includes(x); return <Chip key={x} titre={(oui ? '✓ ' : '') + x} actif={oui} onPress={() => app.suivre(x, !oui)} />; })}
             </View>
           </View>
         ) : null}
 
+        {Platform.OS === 'web' ? (
+          <View style={{ borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 14, gap: 8 }}>
+            <T tresGras>Notifications</T>
+            <T gris petit>{s?.role === 'pecheur' ? 'Nouvelles réservations, messages des clients, retraits.' : 'Arrivages, messages du pêcheur, rappels de retrait.'}</T>
+            <NotifsWeb />
+          </View>
+        ) : null}
         <View style={{ borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 14, gap: 8 }}>
           <T tresGras>Taille du texte</T>
           <T gris petit>Pour lire plus facilement sur le téléphone, au port comme à la maison.</T>
@@ -129,4 +137,22 @@ function FacturesDuMois() {
       <T gris petit>Factures numérotées et gardées 10 ans. Taux de TVA à confirmer avec le comptable.</T>
     </View>
   );
+}
+
+// Notifications sur le site / l'appli d'écran d'accueil : activation par un bouton (exigé par l'iPhone)
+function NotifsWeb() {
+  const [etat, setEtat] = useState<EtatNotifs>(() => etatNotificationsWeb());
+  const [occupe, setOccupe] = useState(false);
+  const activer = async () => {
+    setOccupe(true);
+    try { const r = await B.activerNotificationsWeb(); setEtat(r === 'actives' ? 'actives' : r === 'refusees' ? 'refusees' : 'impossibles'); }
+    catch { setEtat('impossibles'); }
+    setOccupe(false);
+  };
+  if (MODE_DEMO) return <T gris petit>Démo : les notifications ne sont pas envoyées.</T>;
+  if (etat === 'actives') return <T gras style={{ color: '#12805c' }}>✓ Notifications activées sur ce téléphone</T>;
+  if (etat === 'ecran-accueil-requis') return <T gris petit>Sur iPhone, ajoutez d’abord Pêche Connect à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil »), ouvrez-le depuis l’icône et revenez ici.</T>;
+  if (etat === 'refusees') return <T gris petit>Notifications bloquées. Pour les autoriser : Réglages du téléphone, puis Notifications, puis Pêche Connect.</T>;
+  if (etat === 'impossibles') return <T gris petit>Ce navigateur ne permet pas les notifications.</T>;
+  return <Bouton titre={occupe ? 'Un instant…' : 'Activer les notifications'} desactive={occupe} onPress={activer} />;
 }

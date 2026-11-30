@@ -31,6 +31,8 @@ export default function Connexion() {
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
   const chiffres = tel.replace(/\D/g, '');
+  const [compte, setCompte] = useState<{ email: string; fournisseur: 'google' | 'apple' | 'email' } | null>(null);
+  useEffect(() => { if (!MODE_DEMO && app.e.profilIncomplet) B.compteConnecte().then(setCompte).catch(() => {}); }, [app.e.profilIncomplet]);
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
   const prenomManquant = role === 'client' && !prenom.trim();
 
@@ -135,6 +137,16 @@ export default function Connexion() {
             <T tresGras style={{ fontSize: 24 }}>Encore une étape</T>
             <T gris>Dites-nous qui vous êtes pour ouvrir le bon espace.</T>
           </View>
+          {compte ? (
+            <View style={st.connecte} accessibilityLabel={'Connecté avec ' + compte.email}>
+              <T tresGras style={{ fontSize: 18, color: compte.fournisseur === 'google' ? '#4285F4' : c.texte }}>{compte.fournisseur === 'google' ? 'G' : compte.fournisseur === 'apple' ? '' : '@'}</T>
+              <View style={{ flex: 1 }}>
+                <T gris petit>{compte.fournisseur === 'google' ? 'Connecté avec Google' : compte.fournisseur === 'apple' ? 'Connecté avec Apple' : 'Connecté par e-mail'}</T>
+                <T gras numberOfLines={1}>{compte.email}</T>
+              </View>
+              <T gras style={{ color: '#12805c' }}>✓</T>
+            </View>
+          ) : null}
           {choixRole}
           {message}
           <Bouton titre={occupe ? 'Un instant…' : 'Continuer'} desactive={occupe || prenomManquant} onPress={() => continuer()} />
@@ -238,5 +250,6 @@ const st = StyleSheet.create({
   choix: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 999 },
   champ: { height: 52, borderRadius: 12, backgroundColor: c.doux, paddingHorizontal: 16, fontSize: 17, fontFamily: f.gras, color: c.texte },
   code: { fontSize: 28, letterSpacing: 10, textAlign: 'center' },
+  connecte: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 13, borderWidth: 1.5, borderColor: c.ligne, backgroundColor: '#fff' },
   fournisseur: { height: 54, borderRadius: 13, borderWidth: 1.5, borderColor: c.ligne, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#fff' },
 });

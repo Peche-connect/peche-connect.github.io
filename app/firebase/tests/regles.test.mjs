@@ -167,3 +167,16 @@ describe('Fichiers', () => {
   test('impossible de déposer dans la conversation d’un autre', () => assertFails(uploadBytes(ref(quiS(...CLIENT_C), 'messages-audio/' + CONV + '/2.m4a'), son, { contentType: 'audio/mp4' })));
 });
 
+
+describe('Liste d’attente du lancement', () => {
+  const inscrit = (x = {}) => ({ profil: 'particulier', prenom: 'Sophie', contact: 'sophie@exemple.fr', type: 'email', commune: 'Le Robert', consentement: true, creeLe: Timestamp.now(), ...x });
+  test('un visiteur peut s’inscrire avec un e-mail', () => assertSucceeds(addDoc(collection(visiteur(), 'listeAttente'), inscrit())));
+  test('un pêcheur peut s’inscrire avec un téléphone', () => assertSucceeds(addDoc(collection(visiteur(), 'listeAttente'), inscrit({ profil: 'pecheur', contact: '+596696123456', type: 'telephone' }))));
+  test('sans consentement : refusé', () => assertFails(addDoc(collection(visiteur(), 'listeAttente'), inscrit({ consentement: false }))));
+  test('champ en trop : refusé', () => assertFails(addDoc(collection(visiteur(), 'listeAttente'), { ...inscrit(), role: 'equipe' })));
+  test('profil inconnu : refusé', () => assertFails(addDoc(collection(visiteur(), 'listeAttente'), inscrit({ profil: 'admin' }))));
+  test('e-mail invalide : refusé', () => assertFails(addDoc(collection(visiteur(), 'listeAttente'), inscrit({ contact: 'pas-un-mail' }))));
+  test('date truquée : refusé', () => assertFails(addDoc(collection(visiteur(), 'listeAttente'), inscrit({ creeLe: Timestamp.fromMillis(Date.now() - 86400000 * 3) }))));
+  test('personne ne relit la liste depuis le site', () => assertFails(getDocs(collection(visiteur(), 'listeAttente'))));
+  test('même un client connecté ne la relit pas', () => assertFails(getDocs(collection(qui(...CLIENT_C), 'listeAttente'))));
+});

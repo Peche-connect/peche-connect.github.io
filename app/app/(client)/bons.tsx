@@ -15,7 +15,7 @@ export default function MesBons() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.fond }}>
       <T tresGras style={{ fontSize: 24, padding: 16 }}>Mes bons</T>
       <ScrollView>
-        {!app.e.session ? <Vide titre="Vos bons de retrait" texte="Connectez-vous pour réserver et retrouver ici vos bons avec leur code." action="Se connecter" onAction={() => router.push({ pathname: '/connexion', params: { retour: '/(client)/bons' } })} /> : null}
+        {!app.e.session ? <Vide titre="Vos bons de retrait" texte={app.e.profilIncomplet ? "Vous êtes connecté : il reste à choisir votre espace (particulier, professionnel ou pêcheur)." : "Connectez-vous pour réserver et retrouver ici vos bons avec leur code."} action={app.e.profilIncomplet ? 'Terminer l’inscription' : 'Se connecter'} onAction={() => router.push({ pathname: '/connexion', params: { retour: '/(client)/bons' } })} /> : null}
         {pre.length ? (
           <View style={{ padding: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: c.ligne }}>
             <T tresGras style={{ fontSize: 17 }}>Réservé avant la sortie</T>

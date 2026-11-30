@@ -22,7 +22,7 @@ export const choisirRole = onCall(APPEL, async (req) => {
   const etalRef = db.doc('etals/' + uid); // un seul étal par pêcheur, même avec deux appels simultanés
   const etalExistant = (await etalRef.get()).data();
   if (existant?.role === 'pecheur' && d.role !== 'pecheur' && etalExistant?.statut === 'verifie') throw erreur('failed-precondition', 'Ce compte est un compte pêcheur vérifié.');
-  const profil = { role: d.role, prenom, commune: portConnu(d.commune), suivis: existant?.suivis ?? [], jetons: existant?.jetons ?? [],
+  const profil = { role: d.role, prenom, commune: portConnu(d.commune), suivis: existant?.suivis ?? [], jetons: existant?.jetons ?? [], jetonsWeb: existant?.jetonsWeb ?? [],
     email: req.auth?.token.email ?? null, creeLe: existant?.creeLe ?? FieldValue.serverTimestamp() };
 
   if (d.role === 'pro') {
@@ -103,14 +103,18 @@ export const etalModifie = onDocumentWritten({ region: REGION, document: 'etals/
 export const enregistrerJeton = onCall(APPEL, async (req) => {
   const uid = connecte(req);
   await limiter(uid, 'jeton', 20);
-  const jeton = String((req.data as { jeton?: string })?.jeton ?? '');
-  if (!/^ExponentPushToken\[[A-Za-z0-9_-]{10,100}\]$/.test(jeton)) throw erreur('invalid-argument', 'Jeton invalide.');
+  const d = req.data as { jeton?: string; web?: boolean };
+  const jeton = String(d?.jeton ?? '');
+  // appli installée : jeton Expo ; site / appli d'écran d'accueil : jeton Firebase Cloud Messaging
+  const web = d?.web === true;
+  if (web ? !/^[A-Za-z0-9_:-]{100,400}$/.test(jeton) : !/^ExponentPushToken\[[A-Za-z0-9_-]{10,100}\]$/.test(jeton)) throw erreur('invalid-argument', 'Jeton invalide.');
+  const champ = web ? 'jetonsWeb' : 'jetons';
   const ref = db.doc('profils/' + uid);
   await db.runTransaction(async (t) => {
     const p = (await t.get(ref)).data();
     if (!p) throw erreur('failed-precondition', 'Terminez votre inscription.');
-    const jetons = [...new Set([...((p.jetons ?? []) as string[]).filter((j) => j !== jeton), jeton])].slice(-10);
-    t.update(ref, { jetons });
+    const jetons = [...new Set([...((p[champ] ?? []) as string[]).filter((j) => j !== jeton), jeton])].slice(-10);
+    t.update(ref, { [champ]: jetons });
   });
   return { ok: true };
 });

@@ -110,6 +110,26 @@ service cloud.firestore {
         && seulement(['statut']) && request.resource.data.statut == 'annulee';
     }
 
+    // Liste d'attente du lancement (page /lancement) : n'importe qui peut S'INSCRIRE, personne ne peut relire
+    // depuis le site (consultation dans la console Firebase). Champs fermés et tailles limitées.
+    match /listeAttente/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['profil', 'prenom', 'contact', 'type', 'commune', 'consentement', 'creeLe'])
+        && request.resource.data.keys().hasAll(['profil', 'prenom', 'contact', 'type', 'commune', 'consentement', 'creeLe'])
+        && request.resource.data.profil in ['particulier', 'professionnel', 'pecheur']
+        && sansChiffres(request.resource.data.prenom, 40)
+        && sansChiffres(request.resource.data.commune, 40)
+        && request.resource.data.type in ['email', 'telephone']
+        && request.resource.data.contact is string && request.resource.data.contact.size() >= 6 && request.resource.data.contact.size() <= 120
+        && (request.resource.data.type == 'email'
+          ? request.resource.data.contact.matches('^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]{2,}$')
+          : request.resource.data.contact.matches('^\\+?[0-9]{10,13}$'))
+        && request.resource.data.consentement == true
+        && request.resource.data.creeLe is timestamp
+        && request.resource.data.creeLe > request.time - duration.value(1, 'h')
+        && request.resource.data.creeLe < request.time + duration.value(1, 'h');
+      allow read, update, delete: if false;
+    }
+
     // Tout le reste (acces, bonsSecrets, comptesStripe, compteurs, journal…) : serveur uniquement
     match /{autre=**} {
       allow read, write: if false;

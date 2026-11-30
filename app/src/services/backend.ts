@@ -140,6 +140,13 @@ export function surChangementSession(f: (connecte: boolean) => void) {
 
 // ───────── Profil ─────────
 async function utilisateur(): Promise<User | null> { await auth().authStateReady(); return _auth.currentUser; }
+/** Compte connecté, pour l'afficher (« Connecté avec … »). */
+export async function compteConnecte(): Promise<{ email: string; fournisseur: 'google' | 'apple' | 'email' } | null> {
+  const u = await utilisateur();
+  if (!u) return null;
+  const p = u.providerData.map((x) => x.providerId);
+  return { email: u.email ?? '', fournisseur: p.includes('google.com') ? 'google' : p.includes('apple.com') ? 'apple' : 'email' };
+}
 async function droits(rafraichir = false) {
   const u = await utilisateur(); if (!u) return null;
   return (await u.getIdTokenResult(rafraichir)).claims as { role?: string; etalId?: string; verifie?: boolean };
@@ -391,7 +398,11 @@ export async function suivre(espece: string, oui: boolean) {
 
 // Notifications sur le téléphone (appli installée seulement)
 export async function enregistrerNotifications() {
-  if (Platform.OS === 'web') return;
+  if (Platform.OS === 'web') {
+    // déjà autorisées sur ce navigateur : on renouvelle le jeton sans rien demander
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') await activerNotificationsWeb().catch(() => {});
+    return;
+  }
   try {
     const Device = await import('expo-device');
     const N = await import('expo-notifications');
@@ -403,6 +414,25 @@ export async function enregistrerNotifications() {
     const jeton = (await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined)).data;
     await fonction('enregistrerJeton', { jeton });
   } catch { /* notifications facultatives */ }
+}
+
+// Notifications sur le site et l'appli d'écran d'accueil (Firebase Cloud Messaging).
+// À appeler depuis un geste de l'utilisateur (bouton) : l'iPhone l'exige pour demander l'autorisation.
+// Clé publique « Web Push » : console Firebase > Paramètres du projet > Cloud Messaging > Certificats Web Push.
+export const CLE_VAPID = process.env.EXPO_PUBLIC_FIREBASE_VAPID_KEY ?? '';
+export async function activerNotificationsWeb(): Promise<'actives' | 'refusees' | 'impossibles'> {
+  if (Platform.OS !== 'web' || !CLE_VAPID) return 'impossibles';
+  const M = await import('firebase/messaging');
+  if (!(await M.isSupported().catch(() => false))) return 'impossibles';
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') return 'refusees';
+  init();
+  const enregistrement = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  await navigator.serviceWorker.ready;
+  const jeton = await M.getToken(M.getMessaging(getApp()), { vapidKey: CLE_VAPID, serviceWorkerRegistration: enregistrement });
+  if (!jeton) return 'impossibles';
+  await fonction('enregistrerJeton', { jeton, web: true });
+  return 'actives';
 }
 
 // ───────── Espace équipe (administration) ─────────

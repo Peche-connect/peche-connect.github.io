@@ -1,3 +1,6 @@
 # Cloudflare Pages : tous les liens de l'appli (/bon/R-127, /pesee/…, /legal/…) ouvrent l'appli
 /demo/*  /  302
+# page de lancement (statique) et fichiers de l'appli d'écran d'accueil : servis tels quels
+/lancement  /lancement/index.html  200
+/lancement/  /lancement/index.html  200
 /*  /index.html  200

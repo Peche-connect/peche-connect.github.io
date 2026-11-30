@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pêche Connect · le poisson du jour des pêcheurs de Martinique</title>
+  <meta name="description" content="Réservez en ligne le poisson des pêcheurs professionnels de Martinique, payez au poids réel, récupérez-le au port. Inscrivez-vous pour être prévenu du lancement." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Pêche Connect" />
+  <meta property="og:title" content="Pêche Connect arrive en Martinique" />
+  <meta property="og:description" content="Le poisson du jour des pêcheurs, réservé en quelques secondes. Soyez prévenu du lancement." />
+  <meta property="og:image" content="https://peche-connect.fr/og.png" />
+  <meta property="og:locale" content="fr_FR" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/lancement/lancement.css" />
+  <script src="/lancement/config.js" defer></script>
+  <script src="/lancement/lancement.js" defer></script>
+</head>
+<body>
+  <header class="entete">
+    <a class="logo" href="/lancement" aria-label="Pêche Connect">
+      <span class="logo-nom">Pêche<br />Connect</span>
+      <span class="logo-trait" aria-hidden="true"></span>
+      <span class="logo-phrase">Réservez.<br />Payez.<br />Récupérez.</span>
+    </a>
+    <a class="lien-appli" href="/">Voir l’appli</a>
+  </header>
+
+  <main>
+    <section class="haut">
+      <div class="haut-texte">
+        <p class="sur-titre">Bientôt en Martinique</p>
+        <h1>Le poisson du jour des pêcheurs, réservé en quelques secondes</h1>
+        <p class="chapo">Les pêcheurs professionnels publient leur arrivage au retour de mer. Vous réservez, vous payez au poids réel, vous récupérez votre poisson au port.</p>
+        <a class="bouton" href="#inscription">Être prévenu du lancement</a>
+      </div>
+      <img class="haut-image" src="/lancement/pecheur.png" width="360" height="450" alt="Le pêcheur Pêche Connect tient un vivaneau" />
+    </section>
+
+    <section class="bloc" aria-labelledby="t-clients">
+      <h2 id="t-clients">Pour vous, clients</h2>
+      <ol class="etapes">
+        <li><strong>Réservez</strong> le poisson qui vient d’arriver : thazard, vivaneau, thon, dorade… Vous voyez l’heure du débarquement et les kilos disponibles.</li>
+        <li><strong>Payez</strong> en ligne. Seul le montant pesé au retrait est débité, le reste est libéré.</li>
+        <li><strong>Récupérez</strong> au port ou au marché avec votre code. Entier, en tranches ou en filets, comme vous l’avez choisi.</li>
+      </ol>
+    </section>
+
+    <section class="bloc doux" aria-labelledby="t-pecheurs">
+      <h2 id="t-pecheurs">Pour vous, pêcheurs</h2>
+      <ul class="points">
+        <li><strong>Publier un arrivage prend moins d’une minute</strong> sur le téléphone : une photo, les kilos, le prix.</li>
+        <li><strong>Paiement garanti</strong> : le client paie avant de venir, fini les réservations non honorées.</li>
+        <li><strong>Inscription gratuite.</strong> L’équipe vous accompagne au port pour la mise en route.</li>
+        <li><strong>Vos clients habituels</strong> vous suivent dans l’appli et sont prévenus à chaque arrivage.</li>
+      </ul>
+    </section>
+
+    <section class="bloc" aria-labelledby="t-restos">
+      <h2 id="t-restos">Restaurants, poissonneries, traiteurs</h2>
+      <p>Achats en volume, demandes publiées la veille, factures pour votre comptabilité et livraison possible à partir de 10 kg.</p>
+    </section>
+
+    <section class="bloc formulaire" id="inscription" aria-labelledby="t-inscription">
+      <h2 id="t-inscription">Prévenez-moi au lancement</h2>
+      <p class="gris">Un seul message, le jour où Pêche Connect ouvre près de chez vous.</p>
+      <form id="formulaire" novalidate>
+        <fieldset class="profils">
+          <legend>Vous êtes</legend>
+          <label><input type="radio" name="profil" value="particulier" checked /> <span>Particulier</span></label>
+          <label><input type="radio" name="profil" value="professionnel" /> <span>Professionnel</span></label>
+          <label><input type="radio" name="profil" value="pecheur" /> <span>Pêcheur</span></label>
+        </fieldset>
+        <label class="champ">Prénom
+          <input name="prenom" autocomplete="given-name" maxlength="40" required />
+        </label>
+        <label class="champ">E-mail ou numéro de téléphone
+          <input name="contact" autocomplete="email" maxlength="120" required inputmode="email" />
+        </label>
+        <label class="champ">Commune
+          <input name="commune" list="communes" maxlength="40" required />
+        </label>
+        <datalist id="communes">
+          <option>Ajoupa-Bouillon</option><option>Les Anses-d’Arlet</option><option>Basse-Pointe</option><option>Bellefontaine</option>
+          <option>Le Carbet</option><option>Case-Pilote</option><option>Le Diamant</option><option>Ducos</option>
+          <option>Fonds-Saint-Denis</option><option>Fort-de-France</option><option>Le François</option><option>Grand’Rivière</option>
+          <option>Gros-Morne</option><option>Le Lamentin</option><option>Le Lorrain</option><option>Macouba</option>
+          <option>Le Marigot</option><option>Le Marin</option><option>Le Morne-Rouge</option><option>Le Morne-Vert</option>
+          <option>Le Prêcheur</option><option>Rivière-Pilote</option><option>Rivière-Salée</option><option>Le Robert</option>
+          <option>Saint-Esprit</option><option>Saint-Joseph</option><option>Saint-Pierre</option><option>Sainte-Anne</option>
+          <option>Sainte-Luce</option><option>Sainte-Marie</option><option>Schœlcher</option><option>La Trinité</option>
+          <option>Les Trois-Îlets</option><option>Le Vauclin</option>
+        </datalist>
+        <label class="case"><input type="checkbox" name="consentement" required />
+          <span>J’accepte que Pêche Connect garde ces informations pour me prévenir du lancement. Elles ne sont ni vendues ni partagées, et je peux demander leur suppression à contact@peche-connect.fr.</span>
+        </label>
+        <!-- piège à robots : invisible pour les personnes -->
+        <input class="piege" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <button class="bouton" type="submit">M’inscrire</button>
+      </form>
+      <div id="merci" class="merci" hidden>
+        <p class="merci-titre">C’est noté, merci !</p>
+        <p>Nous vous préviendrons dès l’ouverture. Parlez-en autour de vous : plus il y a de clients, plus les pêcheurs nous rejoignent.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>Pêche Connect · Martinique · <a href="mailto:contact@peche-connect.fr">contact@peche-connect.fr</a></p>
+    <p><a href="/legal/mentions">Mentions légales</a> · <a href="/legal/confidentialite">Confidentialité</a></p>
+  </footer>
+</body>
+</html>
