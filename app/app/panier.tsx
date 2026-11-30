@@ -111,7 +111,7 @@ export default function PanierEcran() {
         {app.e.session ? (
           <Bouton titre={envoi ? 'Paiement en cours…' : 'Réserver et payer'} desactive={envoi} onPress={() => { app.choisirCreneau(creneau); reserver(); }} />
         ) : (
-          <Bouton titre="Se connecter pour réserver" onPress={() => { app.choisirCreneau(creneau); router.push({ pathname: '/connexion', params: { retour: '/panier' } }); }} />
+          <Bouton titre={app.e.profilIncomplet ? "Terminer l’inscription pour réserver" : "Se connecter pour réserver"} onPress={() => { app.choisirCreneau(creneau); router.push({ pathname: '/connexion', params: { retour: '/panier' } }); }} />
         )}
       </View>
       <Feuille visible={paiement} onFermer={() => setPaiement(false)} titre="Moyen de paiement">
