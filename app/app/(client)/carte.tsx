@@ -7,12 +7,14 @@ import { Chip, Logo, Prix, T } from '../../src/components/ui';
 import { FILTRES, PORTS } from '../../src/data/demo';
 import { distanceKm, euro, heure } from '../../src/format';
 import { disponible } from '../../src/formats';
+import { useGrandEcran } from '../../src/ecran';
 import { useApp } from '../../src/store';
 import { couleurs as c } from '../../src/theme';
 
 
 export default function Carte() {
   const app = useApp();
+  const grand = useGrandEcran();
   const [filtre, setFiltre] = useState('Tout');
   const [port, setPort] = useState(app.e.commune);
 
@@ -25,7 +27,7 @@ export default function Carte() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.fond }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Logo />
+          {grand ? null : <Logo />}
           <View><T gris petit>Arrivages du jour</T><T tresGras style={{ fontSize: 17 }}>Martinique</T></View>
         </View>
         <View style={st.bascule}>

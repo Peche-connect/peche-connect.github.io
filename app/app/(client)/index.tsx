@@ -9,6 +9,7 @@ import { IcCompte, IcLoupe } from '../../src/components/icones';
 import { Chip, Feuille, Logo, Rond, T, Vide } from '../../src/components/ui';
 import { FILTRES, PORTS } from '../../src/data/demo';
 import { disponible } from '../../src/formats';
+import { useGrille } from '../../src/ecran';
 import { useApp } from '../../src/store';
 import { couleurs as c, polices as f } from '../../src/theme';
 
@@ -17,6 +18,11 @@ export default function Accueil() {
   const [filtre, setFiltre] = useState('Tout');
   const [q, setQ] = useState('');
   const [choixCommune, setChoixCommune] = useState(false);
+  const { grand, largeurCarte, ecart } = useGrille();
+  // téléphone : défilement de côté ; ordinateur : grille de cartes
+  const rangee = (etals: typeof app.e.etals) => grand
+    ? <View style={[st.grille, { gap: ecart }]}>{etals.map((e) => <CarteEtal key={e.id} etal={e} largeur={largeurCarte} />)}</View>
+    : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>{etals.map((e) => <CarteEtal key={e.id} etal={e} />)}</ScrollView>;
 
   const liste = useMemo(() => app.e.etals.filter((e) => {
     if (filtre === 'Moins d’1 h' && !app.frais(e)) return false;
@@ -33,13 +39,13 @@ export default function Accueil() {
       <View style={{ paddingHorizontal: 16, paddingTop: 10, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Logo />
+            {grand ? null : <Logo />}
             <Pressable accessibilityRole="button" onPress={() => setChoixCommune(true)}>
               <T gris petit>Retrait près de</T>
               <T tresGras style={{ fontSize: 17 }}>{app.e.commune} ▾</T>
             </Pressable>
           </View>
-          {app.e.session ? <Rond label="Mon compte" onPress={() => router.push('/compte')}><IcCompte /></Rond>
+          {grand ? null : app.e.session ? <Rond label="Mon compte" onPress={() => router.push('/compte')}><IcCompte /></Rond>
             : <Pressable accessibilityRole="button" onPress={() => router.push('/connexion')} style={{ backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9 }}><T tresGras style={{ fontSize: 13 }}>{app.e.profilIncomplet ? 'Terminer l’inscription' : 'Se connecter'}</T></Pressable>}
         </View>
         <View style={st.recherche}>
@@ -53,12 +59,12 @@ export default function Accueil() {
       <ScrollView contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>
         {filtre === 'Tout' && !q ? <BanniereInstaller /> : null}
         {filtre === 'Tout' && !q ? (
-          <View style={st.bandeau}>
-            <View style={{ width: '58%', gap: 6 }}>
-              <T tresGras style={{ color: c.marine, fontSize: 19, lineHeight: 23 }}>Le poisson du jour, en direct des pêcheurs</T>
-              <T gras style={{ color: c.texte }}>{liste.length} étals ouverts ce matin</T>
+          <View style={[st.bandeau, grand && st.bandeauGrand]}>
+            <View style={{ width: grand ? '70%' : '58%', gap: 6 }}>
+              <T tresGras style={{ color: grand ? '#fff' : c.marine, fontSize: grand ? 28 : 19, lineHeight: grand ? 33 : 23 }}>Le poisson du jour, en direct des pêcheurs</T>
+              <T gras style={{ color: grand ? 'rgba(255,255,255,0.85)' : c.texte, fontSize: grand ? 16 : undefined }}>{liste.length} étals ouverts ce matin{grand ? ' · Réservez. Payez. Récupérez.' : ''}</T>
             </View>
-            <Image source={require('../../assets/personnage/poisson-fier.png')} style={st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur montre fièrement un vivaneau" />
+            <Image source={require('../../assets/personnage/poisson-fier.png')} style={grand ? st.persoGrand : st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur montre fièrement un vivaneau" />
           </View>
         ) : null}
         {!liste.length ? (
@@ -68,23 +74,20 @@ export default function Accueil() {
             {filtre === 'Tout' && !q && favoris.length ? (
               <View style={{ gap: 10 }}>
                 <T tresGras style={st.h2}>Mes pêcheurs</T>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
-                  {favoris.map((e) => <CarteEtal key={e.id} etal={e} />)}
-                </ScrollView>
+                {rangee(favoris)}
               </View>
             ) : null}
             {filtre === 'Tout' && !q ? <SortiesAnnoncees titre={st.h2} /> : null}
             {recents.length > 0 && filtre !== 'Moins d’1 h' ? (
               <View style={{ gap: 10 }}>
                 <T tresGras style={st.h2}>Arrivé il y a moins d’une heure</T>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
-                  {recents.map((e) => <CarteEtal key={e.id} etal={e} />)}
-                </ScrollView>
+                {rangee(recents)}
               </View>
             ) : null}
             <View style={{ gap: 10 }}>
               <T tresGras style={st.h2}>{filtre === 'Tout' && !q ? 'Tous les étals du jour' : liste.length + ' étal' + (liste.length > 1 ? 's' : '') + ' trouvé' + (liste.length > 1 ? 's' : '')}</T>
-              <View style={{ paddingHorizontal: 16, gap: 18 }}>{liste.map((e) => <CarteEtal key={e.id} etal={e} large />)}</View>
+              {grand ? <View style={[st.grille, { gap: ecart, rowGap: 22 }]}>{liste.map((e) => <CarteEtal key={e.id} etal={e} largeur={largeurCarte} />)}</View>
+                : <View style={{ paddingHorizontal: 16, gap: 18 }}>{liste.map((e) => <CarteEtal key={e.id} etal={e} large />)}</View>}
             </View>
           </>
         )}
@@ -102,9 +105,12 @@ export default function Accueil() {
 
 const st = StyleSheet.create({
   bandeau: { marginHorizontal: 16, height: 160, borderRadius: 16, paddingLeft: 18, justifyContent: 'center', overflow: 'hidden', backgroundColor: c.doux },
+  bandeauGrand: { height: 150, backgroundColor: c.marine, paddingLeft: 32 },
+  persoGrand: { position: 'absolute', right: 40, bottom: -6, width: 140, height: 170 },
+  grille: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 },
   perso: { position: 'absolute', right: 8, bottom: -4, width: 128, height: 160 },
   recherche: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 16, height: 46 },
   champ: { flex: 1, fontSize: 16, fontFamily: f.normal, color: c.texte, height: 46 },
-  h2: { fontSize: 19, paddingHorizontal: 16 },
+  h2: { fontSize: 19, paddingHorizontal: 16, marginTop: 4 },
   option: { flexDirection: 'row', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: c.ligne },
 });

@@ -9,6 +9,7 @@ import { mentionsObligatoires } from '../../src/data/especes';
 import { disponible, offre, sousTotal } from '../../src/formats';
 import { ListeAvis } from '../../src/components/Avis';
 import { partagerAutre, partagerWhatsApp } from '../../src/partage';
+import { AfficheEtal } from '../../src/components/AfficheEtal';
 import { useApp } from '../../src/store';
 import { couleurs as c } from '../../src/theme';
 
@@ -33,7 +34,7 @@ export default function EtalEcran() {
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.fond }}>
       <ScrollView>
         <View style={[s.photo, { height: 190, borderRadius: 0, overflow: 'hidden' }]}>
-          {e.photo ? <Image source={{ uri: e.photo }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} resizeMode="cover" accessibilityLabel={'Pêche du jour de ' + e.pecheur} /> : <T gras gris style={{ letterSpacing: 1 }}>{e.port.toUpperCase()}</T>}
+          {e.photo ? <Image source={{ uri: e.photo }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} resizeMode="cover" accessibilityLabel={'Pêche du jour de ' + e.pecheur} /> : <AfficheEtal etal={e} hauteur={190} />}
           <SafeAreaView edges={['top']} style={{ position: 'absolute', left: 14, right: 14, top: 0, flexDirection: 'row', justifyContent: 'space-between' }}>
             <Rond blanc label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(client)'))}><T tresGras style={{ fontSize: 20 }}>‹</T></Rond>
           </SafeAreaView>

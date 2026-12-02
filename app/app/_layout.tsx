@@ -5,15 +5,22 @@ import { StatusBar } from 'expo-status-bar';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LARGEUR_MAX, useGrandEcran } from '../src/ecran';
 import { MagasinProvider, useApp } from '../src/store';
 import { couleurs, polices } from '../src/theme';
 
 function Contenu() {
   const { pret, e, effacerErreur } = useApp();
+  const grand = useGrandEcran();
   if (!pret) return <View style={{ flex: 1, backgroundColor: couleurs.fond }} />;
   return (
     <View style={{ flex: 1 }}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: couleurs.fond } }} />
+      <Stack screenOptions={({ route }) => ({
+        headerShown: false,
+        // sur ordinateur : pages centrées (étal, panier, bon…) au lieu d'être étirées sur tout l'écran
+        contentStyle: !grand || route.name === '(client)' ? { backgroundColor: couleurs.fond }
+          : { backgroundColor: couleurs.fond, width: '100%', maxWidth: route.name === '(pecheur)' || route.name === 'equipe' ? LARGEUR_MAX : 820, alignSelf: 'center' },
+      })} />
       {e.erreur ? (
         // Message d'erreur du serveur (« Plus assez de thon… »), en haut de l'écran
         <SafeAreaView edges={['top']} style={{ position: 'absolute', left: 0, right: 0, top: 0 }} pointerEvents="box-none">
