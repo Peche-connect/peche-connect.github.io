@@ -1,4 +1,4 @@
-__d(function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]);Object.keys(n).forEach(function(t){"default"!==t&&"__esModule"!==t&&(t in e&&e[t]===n[t]||Object.defineProperty(e,t,{enumerable:!0,get:function(){return n[t]}}))})},823,[990]);
+__d(function(g,r,i,a,m,e,d){Object.defineProperty(e,"__esModule",{value:!0});var n=r(d[0]);Object.keys(n).forEach(function(t){"default"!==t&&"__esModule"!==t&&(t in e&&e[t]===n[t]||Object.defineProperty(e,t,{enumerable:!0,get:function(){return n[t]}}))})},826,[993]);
 __d(function(g,r,_i,a,m,_e2,d){Object.defineProperty(_e2,"__esModule",{value:!0}),_e2.deleteToken=function(e){return fe(e=(0,n.getModularInstance)(e))},_e2.getMessaging=
 /**
    * @license
@@ -358,7 +358,7 @@ async function ge(){try{await(0,n.validateIndexedDBOpenable)()}catch(e){return!1
    * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    * See the License for the specific language governing permissions and
    * limitations under the License.
-   */function we(e,t){if(!navigator)throw j.create("only-available-in-window");return e.onMessageHandler=t,()=>{e.onMessageHandler=null}}(0,i._registerComponent)(new e.Component('messaging',pe,"PUBLIC")),(0,i._registerComponent)(new e.Component('messaging-internal',le,"PRIVATE")),(0,i.registerVersion)(de,ue),(0,i.registerVersion)(de,ue,'esm2017')},990,[991,639,643,640,638]);
+   */function we(e,t){if(!navigator)throw j.create("only-available-in-window");return e.onMessageHandler=t,()=>{e.onMessageHandler=null}}(0,i._registerComponent)(new e.Component('messaging',pe,"PUBLIC")),(0,i._registerComponent)(new e.Component('messaging-internal',le,"PRIVATE")),(0,i.registerVersion)(de,ue),(0,i.registerVersion)(de,ue,'esm2017')},993,[994,639,643,640,638]);
 __d(function(g,r,i,a,m,_e,d){Object.defineProperty(_e,"__esModule",{value:!0}),_e.deleteInstallations=
 /**
    * @license
@@ -666,4 +666,4 @@ const $=/^[cdef][\w-]{21}$/,E='';function O(){try{const t=new Uint8Array(17);(se
    * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    * See the License for the specific language governing permissions and
    * limitations under the License.
-   */const St='installations',bt=e=>{const n=e.getProvider('app').getImmediate();return{app:n,appConfig:vt(n),heartbeatServiceProvider:(0,t._getProvider)(n,'heartbeat'),_delete:()=>Promise.resolve()}},It=e=>{const n=e.getProvider('app').getImmediate(),o=(0,t._getProvider)(n,St).getImmediate();return{getId:()=>gt(o),getToken:t=>wt(o,t)}};(0,t._registerComponent)(new e.Component(St,bt,"PUBLIC")),(0,t._registerComponent)(new e.Component("installations-internal",It,"PRIVATE")),(0,t.registerVersion)(s,c),(0,t.registerVersion)(s,c,'esm2017')},991,[638,639,640,643]);
+   */const St='installations',bt=e=>{const n=e.getProvider('app').getImmediate();return{app:n,appConfig:vt(n),heartbeatServiceProvider:(0,t._getProvider)(n,'heartbeat'),_delete:()=>Promise.resolve()}},It=e=>{const n=e.getProvider('app').getImmediate(),o=(0,t._getProvider)(n,St).getImmediate();return{getId:()=>gt(o),getToken:t=>wt(o,t)}};(0,t._registerComponent)(new e.Component(St,bt,"PUBLIC")),(0,t._registerComponent)(new e.Component("installations-internal",It,"PRIVATE")),(0,t.registerVersion)(s,c),(0,t.registerVersion)(s,c,'esm2017')},994,[638,639,640,643]);
