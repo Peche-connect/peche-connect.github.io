@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BanniereInstaller } from '../../src/components/BanniereInstaller';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
+import { CommentCaMarche, Garanties, PiedDePage } from '../../src/components/Vitrine';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
 import { Chip, Feuille, Logo, Rond, T, Vide } from '../../src/components/ui';
 import { FILTRES, PORTS } from '../../src/data/demo';
@@ -40,10 +41,10 @@ export default function Accueil() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             {grand ? null : <Logo />}
-            <Pressable accessibilityRole="button" onPress={() => setChoixCommune(true)}>
+            {grand ? null : <Pressable accessibilityRole="button" onPress={() => setChoixCommune(true)}>
               <T gris petit>Retrait près de</T>
               <T tresGras style={{ fontSize: 17 }}>{app.e.commune} ▾</T>
-            </Pressable>
+            </Pressable>}
           </View>
           {grand ? null : app.e.session ? <Rond label="Mon compte" onPress={() => router.push('/compte')}><IcCompte /></Rond>
             : <Pressable accessibilityRole="button" onPress={() => router.push('/connexion')} style={{ backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9 }}><T tresGras style={{ fontSize: 13 }}>{app.e.profilIncomplet ? 'Terminer l’inscription' : 'Se connecter'}</T></Pressable>}
@@ -56,7 +57,7 @@ export default function Accueil() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }} style={{ flexGrow: 0, flexShrink: 0, minHeight: 62 }}>
         {FILTRES.map((x) => <Chip key={x} titre={x} actif={filtre === x} onPress={() => setFiltre(x)} />)}
       </ScrollView>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24, gap: 20 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 0, gap: 20 }}>
         {filtre === 'Tout' && !q ? <BanniereInstaller /> : null}
         {filtre === 'Tout' && !q ? (
           <View style={[st.bandeau, grand && st.bandeauGrand]}>
@@ -91,6 +92,8 @@ export default function Accueil() {
             </View>
           </>
         )}
+        {filtre === 'Tout' && !q ? <><CommentCaMarche /><Garanties /></> : null}
+        <PiedDePage />
       </ScrollView>
       <Feuille visible={choixCommune} onFermer={() => setChoixCommune(false)} titre="Retrait près de…">
         {Object.keys(PORTS).map((p) => (
