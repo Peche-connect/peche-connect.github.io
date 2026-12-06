@@ -68,3 +68,32 @@ export function Bulle({ texte, delai = 900, style }: { texte: string; delai?: nu
     </Animated.View>
   );
 }
+
+// Petit « rebond » quand une valeur change (quantité, compteur du panier)
+export function Rebond({ cle, children, style }: { cle: string | number; children: React.ReactNode; style?: ViewStyle }) {
+  const calme = useCalme();
+  const v = useRef(new Animated.Value(1)).current;
+  const premier = useRef(true);
+  useEffect(() => {
+    if (premier.current) { premier.current = false; return; }
+    if (calme) return;
+    v.setValue(1.18);
+    Animated.spring(v, { toValue: 1, friction: 4, tension: 160, useNativeDriver: natif }).start();
+  }, [cle]);
+  return <Animated.View style={[style, { transform: [{ scale: v }] }]}>{children}</Animated.View>;
+}
+
+// Un bloc qui monte du bas de l'écran quand il devient visible (barre du panier)
+export function MonteDuBas({ visible, children, style }: { visible: boolean; children: React.ReactNode; style?: ViewStyle }) {
+  const calme = useCalme();
+  const v = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    if (calme) { v.setValue(visible ? 1 : 0); return; }
+    Animated.timing(v, { toValue: visible ? 1 : 0, duration: 380, easing: DOUX, useNativeDriver: natif }).start();
+  }, [visible, calme]);
+  return (
+    <Animated.View pointerEvents={visible ? 'auto' : 'none'} style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [90, 0] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}

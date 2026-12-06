@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IcVerrou } from '../../src/components/icones';
 import { Bouton, Chip, Feuille, Pastille, Prix, Rond, Stepper, T, Vide, s } from '../../src/components/ui';
 import { euro, heure, kg } from '../../src/format';
@@ -10,6 +10,8 @@ import { disponible, offre, sousTotal } from '../../src/formats';
 import { ListeAvis } from '../../src/components/Avis';
 import { partagerAutre, partagerWhatsApp } from '../../src/partage';
 import { AfficheEtal } from '../../src/components/AfficheEtal';
+import { Apparition, MonteDuBas, Rebond } from '../../src/components/Mouvement';
+import { useGrille } from '../../src/ecran';
 import { useApp } from '../../src/store';
 import { couleurs as c } from '../../src/theme';
 
@@ -17,6 +19,8 @@ export default function EtalEcran() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const app = useApp();
   const e = app.etal(id);
+  const { grand } = useGrille();
+  const marges = useSafeAreaInsets();
   const [reglage, setReglage] = useState<{ produitId: string; kg: number } | null>(null);
   if (!e) return <SafeAreaView style={{ flex: 1 }}><Vide titre="Étal introuvable" texte="Il n’est peut-être plus en ligne aujourd’hui." action="Retour à l’accueil" onAction={() => router.replace('/(client)')} /></SafeAreaView>;
 
@@ -31,8 +35,8 @@ export default function EtalEcran() {
   const prodReglage = reglage ? e.produits.find((p) => p.id === reglage.produitId) : undefined;
 
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: c.fond }}>
-      <ScrollView>
+    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: c.fond }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: (nb ? 96 : 16) + marges.bottom }}>
         <View style={[s.photo, { height: 190, borderRadius: 0, overflow: 'hidden' }]}>
           {e.photo ? <Image source={{ uri: e.photo }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} resizeMode="cover" accessibilityLabel={'Pêche du jour de ' + e.pecheur} /> : <AfficheEtal etal={e} hauteur={190} />}
           <SafeAreaView edges={['top']} style={{ position: 'absolute', left: 14, right: 14, top: 0, flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -70,64 +74,75 @@ export default function EtalEcran() {
             </View>
           </View>
         ) : null}
-        {e.produits.map((p) => {
+        <T tresGras style={{ fontSize: 19, paddingHorizontal: 16, marginBottom: 10 }}>La pêche du jour</T>
+        <View style={[{ paddingHorizontal: 16, gap: 12 }, grand && { flexDirection: 'row', flexWrap: 'wrap' }]}>
+        {e.produits.map((p, i) => {
           const dispo = disponible(p), o = offre(p);
           const plus = (label: string, onPress: () => void) => (
-            <Pressable accessibilityLabel={label} onPress={onPress} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.marine, alignItems: 'center', justifyContent: 'center' }}>
-              <T tresGras style={{ color: '#fff', fontSize: 20 }}>+</T>
+            <Pressable accessibilityLabel={label} onPress={onPress} style={{ height: 42, borderRadius: 21, paddingHorizontal: 16, flexDirection: 'row', gap: 6, backgroundColor: c.marine, alignItems: 'center', justifyContent: 'center' }}>
+              <T tresGras style={{ color: '#fff', fontSize: 20, lineHeight: 22 }}>+</T><T tresGras style={{ color: '#fff' }}>Ajouter</T>
             </Pressable>
           );
           let action: React.ReactNode = null;
           if (dispo && !autre) {
             if (p.format === 'kilo') {
               const q = app.kgPanier(e.id, p.id);
-              action = q ? <Stepper valeur={kg(q)} onMoins={() => pas(p.id, -1, p.pasKg)} onPlus={() => pas(p.id, 1, p.pasKg)} onValeur={() => setReglage({ produitId: p.id, kg: q })} />
+              action = q ? <Rebond cle={q}><Stepper valeur={kg(q)} onMoins={() => pas(p.id, -1, p.pasKg)} onPlus={() => pas(p.id, 1, p.pasKg)} onValeur={() => setReglage({ produitId: p.id, kg: q })} /></Rebond>
                 : plus('Ajouter ' + p.espece, () => pas(p.id, 1, p.pasKg));
             } else if (p.format === 'portion' || p.format === 'lot') {
               const n = app.nombrePanier(e.id, p.id);
-              action = n ? <Stepper valeur={String(n)} onMoins={() => app.reglerNombre(e.id, p.id, n - 1)} onPlus={() => app.reglerNombre(e.id, p.id, n + 1)} />
+              action = n ? <Rebond cle={n}><Stepper valeur={String(n)} onMoins={() => app.reglerNombre(e.id, p.id, n - 1)} onPlus={() => app.reglerNombre(e.id, p.id, n + 1)} /></Rebond>
                 : plus('Ajouter ' + p.espece + (p.format === 'portion' ? ' en barquette' : ' en lot'), () => app.reglerNombre(e.id, p.id, 1));
             }
           }
+          const lignesP = app.e.panier?.etalId === e.id ? app.e.panier.lignes.filter((l) => l.produitId === p.id) : [];
+          const dansPanier = lignesP.length > 0;
           return (
-            <View key={p.id} style={{ paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.ligne, gap: 10, opacity: dispo ? 1 : 0.5 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <T tresGras style={{ fontSize: 16 }}>{p.espece}{p.format === 'portion' && p.portion ? ' · ' + p.portion.type.toLowerCase() : ''}</T>
-                  <T gris petit>{o.detail}</T>
-                  <T gris style={{ fontSize: 12 }}>{mentionsObligatoires(p.espece, p.engin)}</T>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Prix texte={o.prix} />
-                    <T petit style={{ color: !dispo ? c.alerte : c.vert }}>{!dispo ? 'épuisé' : o.reste + ' dispo'}</T>
+            <Apparition key={p.id} delai={Math.min(i, 6) * 80} style={grand ? { width: '48.9%' } : undefined}>
+              <View style={[st.carte, dansPanier && st.carteChoisie, { opacity: dispo ? 1 : 0.5 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <T tresGras style={{ fontSize: 21, lineHeight: 25 }}>{p.espece}{p.format === 'portion' && p.portion ? ' · ' + p.portion.type.toLowerCase() : ''}</T>
+                    <T gris petit>{o.detail}</T>
                   </View>
+                  <Prix texte={o.prix} style={{ fontSize: 16 }} />
                 </View>
-                {action}
+                <T gris style={{ fontSize: 12 }}>{mentionsObligatoires(p.espece, p.engin)}</T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44 }}>
+                  {dansPanier ? (
+                    <Rebond cle={sousTotal(lignesP)} style={{ flexShrink: 1 }}>
+                      <T tresGras style={{ color: c.marine }}>Dans le panier · ≈ {euro(sousTotal(lignesP))}</T>
+                    </Rebond>
+                  ) : <T tresGras petit style={{ color: !dispo ? c.alerte : c.vert }}>{!dispo ? 'Épuisé' : o.reste + ' dispo'}</T>}
+                  {action}
+                </View>
+                {p.format === 'piece' && dispo && !autre ? (
+                  <View style={{ gap: 6 }}>
+                    <T gris petit>Choisissez votre poisson (poids approximatif) :</T>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {(p.pieces ?? []).map((x) => {
+                        const pris = app.pieceDansPanier(e.id, p.id, x.id);
+                        return <Chip key={x.id} titre={(pris ? '✓ ' : '') + '~' + kg(x.poidsKg) + ' · ≈ ' + euro(x.poidsKg * p.prixKg)} actif={pris} onPress={() => app.basculerPiece(e.id, p.id, x.id)} />;
+                      })}
+                    </View>
+                  </View>
+                ) : null}
               </View>
-              {p.format === 'piece' && dispo && !autre ? (
-                <View style={{ gap: 6 }}>
-                  <T gris petit>Choisissez votre poisson (poids approximatif) :</T>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    {(p.pieces ?? []).map((x) => {
-                      const pris = app.pieceDansPanier(e.id, p.id, x.id);
-                      return <Chip key={x.id} titre={(pris ? '✓ ' : '') + '~' + kg(x.poidsKg) + ' · ≈ ' + euro(x.poidsKg * p.prixKg)} actif={pris} onPress={() => app.basculerPiece(e.id, p.id, x.id)} />;
-                    })}
-                  </View>
-                </View>
-              ) : null}
-            </View>
+            </Apparition>
           );
         })}
-        <View style={{ flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: c.ligne }}>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10, padding: 16, marginTop: 8, borderTopWidth: 1, borderTopColor: c.ligne }}>
           <IcVerrou couleur={c.gris} taille={18} />
           <T gris petit style={{ flex: 1 }}>L’adresse exacte et la messagerie avec {e.pecheur} s’ouvrent après la réservation.</T>
         </View>
         <ListeAvis etalId={e.id} nombre={e.avis} />
       </ScrollView>
-      <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: c.ligne }}>
+      <MonteDuBas visible={nb > 0} style={{ ...st.barre, paddingBottom: 16 + marges.bottom }}>
         <Bouton titre="Voir mon panier" desactive={!nb} onPress={() => router.push('/panier')}
-          gauche={<View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}><T tresGras petit>{nb}</T></View>}
-          droite={<T tresGras style={{ color: '#fff' }}>env. {euro(nb ? sousTotal(app.e.panier!.lignes) : 0)}</T>} />
-      </View>
+          gauche={<Rebond cle={nb}><View style={{ backgroundColor: c.accent, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}><T tresGras petit>{nb}</T></View></Rebond>}
+          droite={<Rebond cle={nb ? sousTotal(app.e.panier!.lignes) : 0}><T tresGras style={{ color: '#fff' }}>env. {euro(nb ? sousTotal(app.e.panier!.lignes) : 0)}</T></Rebond>} />
+      </MonteDuBas>
 
       <Feuille visible={!!reglage && !!prodReglage} onFermer={() => setReglage(null)} titre={prodReglage?.espece ?? ''}>
         {reglage && prodReglage ? (
@@ -151,3 +166,9 @@ export default function EtalEcran() {
     </SafeAreaView>
   );
 }
+
+const st = StyleSheet.create({
+  carte: { borderWidth: 1, borderColor: c.ligne, borderRadius: 18, padding: 16, gap: 10, backgroundColor: '#fff' },
+  carteChoisie: { borderColor: c.marine, borderWidth: 2, padding: 15 },
+  barre: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: c.ligne },
+});
