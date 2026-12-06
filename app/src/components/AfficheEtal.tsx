@@ -15,7 +15,9 @@ export function AfficheEtal({ etal: e, hauteur }: { etal: Etal; hauteur: number 
   const [haut, bas] = nuance(e.port);
   // identifiant unique par affiche (deux écrans ouverts à la fois ne doivent pas partager le même dégradé)
   const id = 'g' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const especes = [...new Set(e.produits.map((p) => p.espece.split(' ')[0]))].slice(0, 3);
+  // nom court : « Dorade coryphène » → « Dorade », mais « Poisson volant » reste entier
+  const court = (x: string) => (x.length <= 14 ? x : x.split(' ')[0]);
+  const especes = [...new Set(e.produits.map((p) => court(p.espece)))].slice(0, 3);
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} accessibilityLabel={'Étal au port de ' + e.port}>
       <Svg width="100%" height="100%" viewBox="0 0 300 150" preserveAspectRatio="none" style={{ position: 'absolute' }}>

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BanniereInstaller } from '../../src/components/BanniereInstaller';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
+import { Apparition, Bulle, MotsQuiMontent } from '../../src/components/Mouvement';
 import { CommentCaMarche, Garanties, PiedDePage } from '../../src/components/Vitrine';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
 import { Chip, Feuille, Logo, Rond, T, Vide } from '../../src/components/ui';
@@ -22,8 +23,8 @@ export default function Accueil() {
   const { grand, largeurCarte, ecart } = useGrille();
   // téléphone : défilement de côté ; ordinateur : grille de cartes
   const rangee = (etals: typeof app.e.etals) => grand
-    ? <View style={[st.grille, { gap: ecart }]}>{etals.map((e) => <CarteEtal key={e.id} etal={e} largeur={largeurCarte} />)}</View>
-    : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>{etals.map((e) => <CarteEtal key={e.id} etal={e} />)}</ScrollView>;
+    ? <View style={[st.grille, { gap: ecart }]}>{etals.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 6) * 90}><CarteEtal etal={e} largeur={largeurCarte} /></Apparition>)}</View>
+    : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>{etals.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 6) * 90}><CarteEtal etal={e} /></Apparition>)}</ScrollView>;
 
   const liste = useMemo(() => app.e.etals.filter((e) => {
     if (filtre === 'Moins d’1 h' && !app.frais(e)) return false;
@@ -33,6 +34,12 @@ export default function Accueil() {
     return e.produits.length > 0;
   }).sort((a, b) => app.km(a) - app.km(b)), [app, filtre, q]);
   const recents = liste.filter(app.frais);
+  // le dernier pêcheur rentré (débarqué avant « maintenant »)
+  const dernier = app.e.etals.filter((x) => x.produits.length && x.debarque <= app.e.horloge).sort((a, b) => b.debarque - a.debarque)[0];
+  const accueilPlein = filtre === 'Tout' && !q;
+  // sur l'accueil, la grande liste ne répète pas les étals déjà montrés dans « Arrivé il y a moins d'une heure »
+  const montrerRecents = recents.length > 0 && filtre !== 'Moins d’1 h';
+  const autres = accueilPlein && montrerRecents ? liste.filter((x) => !app.frais(x)) : liste;
   const favoris = app.e.etals.filter((x) => app.e.favoris.includes(x.id));
 
   return (
@@ -61,11 +68,21 @@ export default function Accueil() {
         {filtre === 'Tout' && !q ? <BanniereInstaller /> : null}
         {filtre === 'Tout' && !q ? (
           <View style={[st.bandeau, grand && st.bandeauGrand]}>
-            <View style={{ width: grand ? '70%' : '58%', gap: 6 }}>
-              <T tresGras style={{ color: grand ? '#fff' : c.marine, fontSize: grand ? 28 : 19, lineHeight: grand ? 33 : 23 }}>Le poisson du jour, en direct des pêcheurs</T>
-              <T gras style={{ color: grand ? 'rgba(255,255,255,0.85)' : c.texte, fontSize: grand ? 16 : undefined }}>{liste.length} étals ouverts ce matin{grand ? ' · Réservez. Payez. Récupérez.' : ''}</T>
+            <View style={{ width: grand ? '68%' : '60%', gap: 8 }}>
+              <MotsQuiMontent texte="Le poisson du jour, en direct des pêcheurs" style={{ color: '#fff', fontSize: grand ? 30 : 21, lineHeight: grand ? 35 : 25 }} />
+              <Apparition delai={650} decalage={8}>
+                <T gras style={{ color: 'rgba(255,255,255,0.88)', fontSize: grand ? 16 : 14 }}>{liste.length} étals ouverts ce matin{grand ? ' · Réservez. Payez. Récupérez.' : ''}</T>
+              </Apparition>
+              {dernier ? (
+                <Apparition delai={900} decalage={8} style={{ alignSelf: 'flex-start' }}>
+                  <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/etal/[id]', params: { id: dernier.id } })} style={st.pastille}>
+                    <T tresGras style={{ fontSize: 12.5, color: c.texte }}>Dernier arrivage {app.depuis(dernier)} · {dernier.pecheur}, {dernier.port}</T>
+                  </Pressable>
+                </Apparition>
+              ) : null}
             </View>
             <Image source={require('../../assets/personnage/poisson-fier.png')} style={grand ? st.persoGrand : st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur montre fièrement un vivaneau" />
+            <Bulle texte="Pêché ce matin !" style={grand ? { right: 170, top: 18 } : { right: 10, top: 8 }} />
           </View>
         ) : null}
         {!liste.length ? (
@@ -79,16 +96,16 @@ export default function Accueil() {
               </View>
             ) : null}
             {filtre === 'Tout' && !q ? <SortiesAnnoncees titre={st.h2} /> : null}
-            {recents.length > 0 && filtre !== 'Moins d’1 h' ? (
+            {montrerRecents ? (
               <View style={{ gap: 10 }}>
                 <T tresGras style={st.h2}>Arrivé il y a moins d’une heure</T>
                 {rangee(recents)}
               </View>
             ) : null}
             <View style={{ gap: 10 }}>
-              <T tresGras style={st.h2}>{filtre === 'Tout' && !q ? 'Tous les étals du jour' : liste.length + ' étal' + (liste.length > 1 ? 's' : '') + ' trouvé' + (liste.length > 1 ? 's' : '')}</T>
-              {grand ? <View style={[st.grille, { gap: ecart, rowGap: 22 }]}>{liste.map((e) => <CarteEtal key={e.id} etal={e} largeur={largeurCarte} />)}</View>
-                : <View style={{ paddingHorizontal: 16, gap: 18 }}>{liste.map((e) => <CarteEtal key={e.id} etal={e} large />)}</View>}
+              <T tresGras style={st.h2}>{accueilPlein ? (autres.length === liste.length ? 'Tous les étals du jour' : 'Les autres étals du jour') : liste.length + ' étal' + (liste.length > 1 ? 's' : '') + ' trouvé' + (liste.length > 1 ? 's' : '')}</T>
+              {grand ? <View style={[st.grille, { gap: ecart, rowGap: 22 }]}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 6) * 90}><CarteEtal etal={e} largeur={largeurCarte} /></Apparition>)}</View>
+                : <View style={{ paddingHorizontal: 16, gap: 18 }}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 4) * 90}><CarteEtal etal={e} large /></Apparition>)}</View>}
             </View>
           </>
         )}
@@ -107,11 +124,12 @@ export default function Accueil() {
 }
 
 const st = StyleSheet.create({
-  bandeau: { marginHorizontal: 16, height: 160, borderRadius: 16, paddingLeft: 18, justifyContent: 'center', overflow: 'hidden', backgroundColor: c.doux },
-  bandeauGrand: { height: 150, backgroundColor: c.marine, paddingLeft: 32 },
-  persoGrand: { position: 'absolute', right: 40, bottom: -6, width: 140, height: 170 },
+  bandeau: { marginHorizontal: 16, minHeight: 200, borderRadius: 18, paddingLeft: 18, paddingVertical: 18, justifyContent: 'center', overflow: 'hidden', backgroundColor: c.marine },
+  bandeauGrand: { minHeight: 200, paddingLeft: 36 },
+  persoGrand: { position: 'absolute', right: 40, bottom: -6, width: 170, height: 205 },
+  pastille: { backgroundColor: '#e5e5e2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   grille: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 },
-  perso: { position: 'absolute', right: 8, bottom: -4, width: 128, height: 160 },
+  perso: { position: 'absolute', right: 4, bottom: -4, width: 122, height: 152 },
   recherche: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 16, height: 46 },
   champ: { flex: 1, fontSize: 16, fontFamily: f.normal, color: c.texte, height: 46 },
   h2: { fontSize: 19, paddingHorizontal: 16, marginTop: 4 },
