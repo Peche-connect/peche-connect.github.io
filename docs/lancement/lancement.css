@@ -6,23 +6,18 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: #fff; color: var(--texte); font-family: 'Figtree', system-ui, -apple-system, sans-serif; font-weight: 500; font-size: 17px; line-height: 1.5; }
-main, .entete, .pied { max-width: 760px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+.contenu, .entete-dedans, .pied { max-width: 760px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
 a { color: var(--marine); }
 strong, h1, h2, legend, .bouton, .sur-titre, .merci-titre { font-weight: 800; }
 
-.entete { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; padding-bottom: 8px; gap: 12px; }
+.entete { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--ligne); }
+.entete-dedans { max-width: 1040px; display: flex; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 10px; gap: 12px; }
 .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--texte); }
 .logo-nom { font-family: 'Bebas Neue', sans-serif; font-size: 34px; line-height: 0.92; color: var(--marine); text-transform: uppercase; letter-spacing: 0.5px; }
 .logo-trait { width: 3px; align-self: stretch; background: var(--marine); }
 .logo-phrase { font-weight: 800; font-size: 13px; line-height: 1.25; }
 .lien-appli { font-weight: 800; font-size: 15px; text-decoration: none; background: var(--doux); border-radius: 999px; padding: 9px 14px; white-space: nowrap; }
 
-.haut { display: flex; align-items: center; gap: 12px; padding: 18px 0 8px; }
-.haut-texte { flex: 1; }
-.haut-image { width: 34%; max-width: 240px; height: auto; }
-.sur-titre { margin: 0 0 6px; color: var(--marine); font-size: 15px; text-transform: uppercase; letter-spacing: 0.6px; }
-h1 { font-size: 30px; line-height: 1.15; margin: 0 0 12px; }
-.chapo { margin: 0 0 20px; color: var(--gris); }
 .bouton { display: inline-block; border: 0; cursor: pointer; background: var(--marine); color: #fff; font: inherit; font-weight: 800; text-decoration: none; text-align: center; border-radius: 13px; padding: 15px 22px; }
 .bouton:disabled { opacity: 0.5; }
 
@@ -56,7 +51,167 @@ form { display: grid; gap: 16px; margin-top: 14px; }
 .pied { padding-top: 24px; padding-bottom: 40px; color: var(--gris); font-size: 14px; border-top: 1px solid var(--ligne); margin-top: 10px; }
 .pied p { margin: 4px 0; }
 
-@media (min-width: 640px) {
-  h1 { font-size: 40px; }
-  .haut { padding-top: 34px; }
+
+
+/* ── Bandeau marine (inspiré de la page vitrine A.E.G.I.S.) ── */
+.bandeau { position: relative; color: #fff; background: radial-gradient(ellipse at 85% 30%, rgba(255,255,255,0.10), transparent 55%), var(--marine); padding: 34px 0 64px; overflow: hidden; }
+.bandeau-dedans { max-width: 1040px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 16px; }
+.bandeau-texte { flex: 1; }
+.bandeau-image { width: 34%; max-width: 330px; height: auto; align-self: flex-end; }
+.pastille { display: inline-block; margin: 0 0 14px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 2.4px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.07); border-radius: 999px; padding: 6px 13px; }
+h1 { margin: 0 0 18px; font-size: 34px; line-height: 1.04; letter-spacing: -0.6px; }
+h1 .constat { display: block; color: rgba(255,255,255,0.55); }
+h1 .promesse { display: block; margin-top: 6px; }
+.chapo { margin: 0 0 24px; color: rgba(255,255,255,0.82); max-width: 560px; }
+.boutons { display: flex; flex-wrap: wrap; gap: 10px; }
+.bouton.clair { background: #fff; color: var(--marine); }
+.bouton.contour { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.45); }
+.descendre { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); color: rgba(255,255,255,0.7); font-size: 12px; font-weight: 800; letter-spacing: 2.4px; text-transform: uppercase; text-decoration: none; }
+.descendre::after { content: ''; display: block; width: 1.5px; height: 18px; margin: 6px auto 0; background: rgba(255,255,255,0.6); }
+
+/* ── Grands mots-clés : l'affirmation, puis l'explication plus petite ── */
+.contenu.large { max-width: 1040px; }
+.mots { display: grid; gap: 26px; padding: 40px 0 34px; }
+.mot { border-top: 3px solid var(--marine); padding-top: 12px; }
+.mot-num { margin: 0; font-size: 13px; font-weight: 800; color: var(--gris); letter-spacing: 1.5px; }
+.mot-titre { margin: 2px 0 6px; font-size: 44px; line-height: 1; letter-spacing: -1px; color: var(--marine); }
+.mot p:last-child { margin: 0; color: var(--gris); }
+
+/* ── Une matinée au port : frise sur téléphone ── */
+.matinee { background: var(--doux); padding: 40px 0; }
+.matinee-piste { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+.matinee .pastille { color: var(--marine); border-color: rgba(18,53,91,0.25); background: #fff; }
+.matinee h2 { font-size: 30px; line-height: 1.08; letter-spacing: -0.5px; }
+.souligne { box-shadow: inset 0 -0.32em 0 var(--ligne); }
+.matinee-intro p:last-child { color: var(--gris); margin: 0 0 22px; }
+.matinee-fiches { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--marine); display: grid; gap: 22px; }
+.fiche { position: relative; }
+.fiche::before { content: ''; position: absolute; left: -30px; top: 8px; width: 14px; height: 14px; border-radius: 50%; background: var(--marine); box-shadow: 0 0 0 4px var(--doux); }
+.fiche-heure { margin: 0; font-family: 'Bebas Neue', sans-serif; font-size: 36px; line-height: 1; color: var(--marine); letter-spacing: 0.5px; }
+.fiche-qui { margin: 2px 0 4px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px; color: var(--gris); }
+.fiche-texte { margin: 0; }
+.matinee-fin { margin: 22px 0 0; font-size: 14px; color: var(--gris); }
+.matinee-avance { display: none; }
+
+/* ── Grand écran : la section reste fixée et les fiches défilent de droite à gauche ── */
+@media (min-width: 900px) {
+  h1 { font-size: 56px; }
+  .bandeau { padding: 64px 0 96px; }
+  .mots { grid-template-columns: repeat(3, 1fr); gap: 34px; padding: 56px 0 44px; }
+  .mot-titre { font-size: 56px; }
+  .matinee.defile { padding: 0; height: var(--hauteur, 420vh); }
+  .matinee.defile .matinee-collant { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+  .matinee.defile .matinee-piste { max-width: none; margin: 0; display: flex; align-items: center; gap: 28px; width: max-content; padding: 0 12vw 0 max(20px, calc((100vw - 1040px) / 2 + 20px)); will-change: transform; }
+  .matinee.defile .matinee-intro { width: 400px; flex-shrink: 0; }
+  .matinee.defile h2 { font-size: 46px; }
+  .matinee.defile .matinee-fiches { display: flex; gap: 28px; border: 0; padding: 0; }
+  .matinee.defile .fiche { width: 380px; min-height: 380px; flex-shrink: 0; background: #fff; border-radius: 28px; padding: 30px; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(18,53,91,0.12); }
+  .matinee.defile .fiche::before { display: none; }
+  .matinee.defile .fiche-heure { font-size: 88px; }
+  .matinee.defile .fiche-qui { margin-top: auto; }
+  .matinee.defile .fiche-texte { font-size: 21px; line-height: 1.35; font-weight: 800; }
+  .matinee.defile .matinee-fin { width: 300px; flex-shrink: 0; margin: 0; }
+  .matinee.defile .matinee-avance { display: block; position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); width: 180px; height: 4px; border-radius: 4px; background: var(--ligne); overflow: hidden; }
+  .matinee.defile .matinee-avance span { display: block; height: 100%; width: 0; background: var(--marine); }
 }
+
+/* ── Apparitions douces au défilement ── */
+.js .apparait { opacity: 0; transform: translateY(22px); transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.js .apparait.vu { opacity: 1; transform: none; }
+.js .mot.apparait:nth-child(2) { transition-delay: 0.08s; }
+.js .mot.apparait:nth-child(3) { transition-delay: 0.16s; }
+@media (prefers-reduced-motion: reduce) {
+  .js .apparait { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto; }
+}
+html { scroll-behavior: smooth; }
+section[id], #inscription { scroll-margin-top: 80px; }
+
+/* Téléphone : le texte d'abord, le pêcheur en dessous, plus petit */
+@media (max-width: 639px) {
+  .bandeau { padding-bottom: 0; }
+  .bandeau-dedans { flex-direction: column; align-items: stretch; gap: 0; }
+  h1 { font-size: 31px; }
+  .bandeau-image { width: 190px; margin: 18px auto 0; align-self: center; }
+  .descendre { display: none; }
+}
+
+/* ════════ Version « waouh » (06/12/2026) : titres qui se posent, pêcheur partout, vagues ════════ */
+.bandeau { padding-bottom: 110px; }
+.bandeau-pecheur { position: relative; width: 38%; max-width: 400px; align-self: flex-end; }
+.pecheur-fixe { width: 100%; height: auto; display: block; }
+.bulle { position: absolute; top: -9%; left: 6%; z-index: 2; margin: 0; background: #fff; color: var(--marine); font-weight: 800; font-size: 17px; padding: 10px 16px; border-radius: 18px 18px 18px 4px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); white-space: nowrap; }
+.trait-blanc { position: relative; white-space: nowrap; }
+.trait-blanc::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.02em; height: 0.12em; border-radius: 0.1em; background: #fff; transform-origin: left; }
+.vagues { position: absolute; left: -5%; bottom: -1px; width: 110%; height: 90px; display: block; }
+.vague { fill: #fff; }
+.vague.v1 { opacity: 0.22; }
+.mot { position: relative; padding-right: 0; }
+.mot-pose { display: block; height: 150px; width: auto; margin: 0 0 6px; }
+.mot-titre { font-size: 56px; }
+.fiche-pose { display: none; }
+.fiche-bulle { display: none; }
+.appel { position: relative; color: #fff; background: radial-gradient(ellipse at 20% 20%, rgba(255,255,255,0.10), transparent 50%), var(--marine); padding: 56px 0 100px; margin-top: 24px; overflow: hidden; }
+.appel-dedans { max-width: 1040px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 20px; }
+.appel h2 { font-size: 38px; line-height: 1.02; letter-spacing: -0.8px; margin: 0 0 12px; }
+.appel p { color: rgba(255,255,255,0.82); margin: 0 0 22px; }
+.appel-pose { width: 34%; max-width: 280px; height: auto; }
+
+/* Téléphone : frise avec le pêcheur à côté de chaque heure */
+@media (max-width: 899px) {
+  .fiche { padding-right: 96px; min-height: 110px; }
+  .fiche-pose { display: block; position: absolute; right: 0; top: 0; width: 88px; height: auto; }
+}
+@media (max-width: 639px) {
+  .bandeau { padding-bottom: 70px; }
+  .bandeau-pecheur { width: 230px; margin: 26px auto 0; align-self: center; }
+  .bulle { left: -12%; top: 0; font-size: 15px; }
+  .mot-pose { height: 120px; }
+  .mot-titre { font-size: 48px; }
+  .appel-dedans { flex-direction: column; align-items: flex-start; }
+  .appel h2 { font-size: 32px; }
+  .appel-pose { width: 180px; align-self: center; }
+}
+@media (min-width: 900px) {
+  .mot-pose { height: 190px; }
+  .mot-titre { font-size: 72px; }
+  .appel h2 { font-size: 60px; }
+  .matinee.defile .fiche { position: relative; overflow: visible; }
+  .matinee.defile .fiche-pose { display: block; position: absolute; right: 14px; top: -96px; max-height: 165px; max-width: 46%; height: auto; width: auto; }
+  .matinee.defile .fiche-bulle { display: block; position: absolute; right: 48%; top: -46px; margin: 0; background: var(--marine); color: #fff; font-weight: 800; font-size: 15px; padding: 8px 14px; border-radius: 16px 16px 4px 16px; white-space: nowrap; }
+  .matinee.defile .matinee-collant { padding-top: 40px; }
+}
+
+/* ── Animations (seulement si le système ne demande pas moins de mouvement) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .js .entree { opacity: 0; animation: monter 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) forwards; }
+  .js .mots-animes .m { display: inline-block; opacity: 0; transform: translateY(0.6em) rotate(3deg); filter: blur(6px); }
+  .js .mots-animes.joue .m { animation: mot 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: calc(var(--d, 0s) + var(--i) * 0.06s); }
+  .js .trait-blanc::after { transform: scaleX(0); }
+  .js .promesse.joue .trait-blanc::after { animation: trait 0.7s cubic-bezier(0.65, 0, 0.35, 1) 1.6s forwards; }
+  .js .bulle { opacity: 0; transform: scale(0.4); transform-origin: 10% 100%; animation: bulle 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 2.1s forwards; }
+  .vague.v1 { animation: houle 9s ease-in-out infinite alternate; }
+  .vague.v2 { animation: houle 6s ease-in-out infinite alternate-reverse; }
+  .js .mot.apparait .mot-pose { transform: translateY(30px) scale(0.85); opacity: 0; transition: transform 0.9s cubic-bezier(0.34, 1.5, 0.64, 1) 0.15s, opacity 0.5s ease 0.15s; }
+  .js .mot.apparait.vu .mot-pose { transform: none; opacity: 1; }
+  .js .mot.apparait .mot-titre { clip-path: inset(0 100% 0 0); transition: clip-path 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.3s; }
+  .js .mot.apparait.vu .mot-titre { clip-path: inset(0 -10% 0 0); }
+  .mot-pose:hover { animation: saute 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .js .fiche-pose { opacity: 0.35; transform: translateY(24px) scale(0.85); transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease; }
+  .js .fiche.active .fiche-pose { opacity: 1; transform: none; }
+  .js .fiche-bulle { opacity: 0; transform: scale(0.5) translateY(10px); transform-origin: 100% 100%; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s, opacity 0.3s ease 0.15s; }
+  .js .fiche.active .fiche-bulle { opacity: 1; transform: none; }
+  .appel-pose { animation: tangue 4.5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .js .appel-pose.apparait { transform: translateX(60px) rotate(8deg); }
+  .js .appel-pose.apparait.vu { transform: none; animation: tangue 4.5s ease-in-out 0.8s infinite; }
+}
+@keyframes monter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes mot { to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes trait { to { transform: scaleX(1); } }
+@keyframes arrivee { 0% { opacity: 0; transform: translateX(80px) rotate(6deg); } 100% { opacity: 1; transform: none; } }
+@keyframes tangue { 0%, 100% { transform: rotate(-1.8deg) translateY(0); } 50% { transform: rotate(1.8deg) translateY(-8px); } }
+@keyframes bulle { to { opacity: 1; transform: scale(1); } }
+@keyframes houle { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+@keyframes saute { 0%, 100% { transform: none; } 40% { transform: translateY(-16px) rotate(-4deg); } }
+.vagues { overflow: visible; }
+.vague { transform-box: fill-box; }
