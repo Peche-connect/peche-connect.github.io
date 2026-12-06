@@ -235,11 +235,11 @@ function useMagasin() {
     recharger,
 
     // ───────── Connexion ─────────
-    async connecter(telephone: string, role: Role, prenom: string) {
+    async connecter(telephone: string, role: Role, prenom: string, email?: string) {
       if (!MODE_DEMO) { try { await B.enregistrerClient(prenom, ref.current.commune); await recharger(); } catch (err) { erreur(err); } return; }
       maj((x) => ({ ...x, session: role === 'pecheur'
-        ? { telephone, role, prenom, etalId: 'jm', statutPecheur: 'verifie', stripePret: true }
-        : { telephone, role, prenom } }));
+        ? { telephone, email, role, prenom, etalId: 'jm', statutPecheur: 'verifie', stripePret: true }
+        : { telephone, email, role, prenom } }));
     },
     async connecterPro(telephone: string, prenom: string, pro: InfosPro) {
       if (!MODE_DEMO) { try { await B.enregistrerPro(prenom, pro); await recharger(); maj((x) => ({ ...x, commune: PORTS[pro.commune] ? pro.commune : x.commune })); } catch (err) { erreur(err); } return; }
