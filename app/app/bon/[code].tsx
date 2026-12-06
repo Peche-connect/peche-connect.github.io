@@ -6,6 +6,8 @@ import { IcCarte } from '../../src/components/icones';
 import { Itineraire } from '../../src/components/Itineraire';
 import { QR } from '../../src/components/QR';
 import { Suivi } from '../../src/components/Suivi';
+import { EtapesRetrait } from '../../src/components/EtapesRetrait';
+import { Apparition, Bulle } from '../../src/components/Mouvement';
 import { Bouton, EnTete, Feuille, Ligne, Pastille, T, Vide } from '../../src/components/ui';
 import { PORTS } from '../../src/data/demo';
 import { detailTva, euro, kg, TVA_PRODUITS_MER } from '../../src/format';
@@ -63,12 +65,23 @@ export default function BonEcran() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.fond }}>
       <EnTete titre="Votre bon de retrait" sousTitre="Réservation confirmée · payée" fermer />
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        {retire ? null : (
+        <Apparition decalage={10}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 12 }}>
-            <Image source={require('../../assets/personnage/pouce.png')} style={{ width: 70, height: 90 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-            <View style={{ flex: 1, gap: 2 }}><T tresGras style={{ fontSize: 18 }}>C’est réservé !</T><T gris>Montrez ce code au pêcheur au moment du retrait.</T></View>
+            <View style={{ width: 70, height: 90 }}>
+              <Image source={require('../../assets/personnage/pouce.png')} style={{ width: 70, height: 90 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Bulle texte={retire ? 'Merci et bon appétit !' : 'À tout à l’heure !'} delai={700} style={{ position: 'relative', alignSelf: 'flex-start', backgroundColor: c.doux, marginBottom: 4 }} />
+              {retire ? <>
+                <T tresGras style={{ fontSize: 18 }}>Bravo, c’est retiré !</T>
+                <T gris>{e.pecheur} vous souhaite bonne dégustation. Payé {euro(b.montantPaye ?? 0)} au poids réel{b.montantBloque > (b.montantPaye ?? 0) ? ', ' + euro(b.montantBloque - (b.montantPaye ?? 0)) + ' libérés' : ''}.</T>
+              </> : <>
+                <T tresGras style={{ fontSize: 18 }}>C’est réservé !</T>
+                <T gris>Montrez ce code au pêcheur au moment du retrait.</T>
+              </>}
+            </View>
           </View>
-        )}
+        </Apparition>
         <View style={{ margin: 16, marginBottom: 0, borderWidth: 1, borderColor: c.ligne, borderRadius: 16, padding: 18, gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ gap: 6 }}>
@@ -125,8 +138,18 @@ export default function BonEcran() {
         {b.statut === 'reserve' ? (
           <Pressable onPress={() => setAnnuler(true)} accessibilityRole="button" style={{ marginHorizontal: 16, marginTop: 12 }}><T gris style={{ textDecorationLine: 'underline' }}>Annuler ma réservation</T></Pressable>
         ) : null}
+        <EtapesRetrait enCours={retire ? 4 : 1} etapes={b.livraison ? [
+          { titre: 'Réservé, montant bloqué', detail: euro(b.montantBloque) + ' maximum, rien n’est encore débité' },
+          { titre: 'Le chauffeur récupère votre commande', detail: 'Chez ' + e.pecheur + ', ' + e.port },
+          { titre: 'Pesée et livraison', detail: b.livraison.adresse },
+          { titre: 'Seul le poids réel est débité', detail: 'Le reste est libéré tout de suite' },
+        ] : [
+          { titre: 'Réservé, montant bloqué', detail: euro(b.montantBloque) + ' maximum, rien n’est encore débité' },
+          { titre: 'Rendez-vous au port', detail: (e.lieu ?? e.port) + ' · ' + b.creneau },
+          { titre: 'Pesée devant vous', detail: 'Montrez le QR ou donnez votre code au pêcheur' },
+          { titre: 'Seul le poids réel est débité', detail: retire ? 'Payé ' + euro(b.montantPaye ?? 0) + ', le reste est libéré' : 'Le reste est libéré tout de suite' },
+        ]} />
         <Suivi code={b.code} statut={b.statut} />
-        <T gris style={{ margin: 16 }}>{e.pecheur} pèse votre poisson devant vous et valide le bon. Seul le poids réel est débité ; le reste est libéré tout de suite.</T>
       </ScrollView>
       <Feuille visible={annuler} onFermer={() => setAnnuler(false)} titre="Annuler la réservation ?">
         {texteRegles().map((t) => <T key={t} gris style={{ marginBottom: 6 }}>• {t}</T>)}
