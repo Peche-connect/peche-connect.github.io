@@ -135,3 +135,85 @@ section[id], #inscription { scroll-margin-top: 80px; }
   .bandeau-image { width: 190px; margin: 18px auto 0; align-self: center; }
   .descendre { display: none; }
 }
+
+/* ════════ Version « waouh » (06/12/2026) : titres qui se posent, pêcheur partout, vagues ════════ */
+.bandeau { padding-bottom: 110px; }
+.bandeau-pecheur { position: relative; width: 38%; max-width: 400px; align-self: flex-end; }
+.pecheur-tangue { width: 100%; height: auto; display: block; filter: drop-shadow(0 30px 40px rgba(0,0,0,0.35)); }
+.bulle { position: absolute; top: 4%; left: -12%; z-index: 2; margin: 0; background: #fff; color: var(--marine); font-weight: 800; font-size: 17px; padding: 10px 16px; border-radius: 18px 18px 18px 4px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); white-space: nowrap; }
+.trait-blanc { position: relative; white-space: nowrap; }
+.trait-blanc::after { content: ''; position: absolute; left: 0; right: 0; bottom: -0.02em; height: 0.12em; border-radius: 0.1em; background: #fff; transform-origin: left; }
+.vagues { position: absolute; left: -5%; bottom: -1px; width: 110%; height: 90px; display: block; }
+.vague { fill: #fff; }
+.vague.v1 { opacity: 0.22; }
+.mot { position: relative; padding-right: 0; }
+.mot-pose { display: block; height: 150px; width: auto; margin: 0 0 6px; filter: drop-shadow(0 14px 18px rgba(18,53,91,0.18)); }
+.mot-titre { font-size: 56px; }
+.fiche-pose { display: none; }
+.fiche-bulle { display: none; }
+.appel { position: relative; color: #fff; background: radial-gradient(ellipse at 20% 20%, rgba(255,255,255,0.10), transparent 50%), var(--marine); padding: 56px 0 100px; margin-top: 24px; overflow: hidden; }
+.appel-dedans { max-width: 1040px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 20px; }
+.appel h2 { font-size: 38px; line-height: 1.02; letter-spacing: -0.8px; margin: 0 0 12px; }
+.appel p { color: rgba(255,255,255,0.82); margin: 0 0 22px; }
+.appel-pose { width: 34%; max-width: 280px; height: auto; filter: drop-shadow(0 24px 30px rgba(0,0,0,0.35)); }
+
+/* Téléphone : frise avec le pêcheur à côté de chaque heure */
+@media (max-width: 899px) {
+  .fiche { padding-right: 96px; min-height: 110px; }
+  .fiche-pose { display: block; position: absolute; right: 0; top: 0; width: 88px; height: auto; }
+}
+@media (max-width: 639px) {
+  .bandeau { padding-bottom: 70px; }
+  .bandeau-pecheur { width: 230px; margin: 26px auto 0; align-self: center; }
+  .bulle { left: -20%; font-size: 15px; }
+  .mot-pose { height: 120px; }
+  .mot-titre { font-size: 48px; }
+  .appel-dedans { flex-direction: column; align-items: flex-start; }
+  .appel h2 { font-size: 32px; }
+  .appel-pose { width: 180px; align-self: center; }
+}
+@media (min-width: 900px) {
+  .mot-pose { height: 190px; }
+  .mot-titre { font-size: 72px; }
+  .appel h2 { font-size: 60px; }
+  .matinee.defile .fiche { position: relative; overflow: visible; }
+  .matinee.defile .fiche-pose { display: block; position: absolute; right: 14px; top: -96px; max-height: 165px; max-width: 46%; height: auto; width: auto; filter: drop-shadow(0 16px 20px rgba(18,53,91,0.2)); }
+  .matinee.defile .fiche-bulle { display: block; position: absolute; right: 48%; top: -46px; margin: 0; background: var(--marine); color: #fff; font-weight: 800; font-size: 15px; padding: 8px 14px; border-radius: 16px 16px 4px 16px; white-space: nowrap; }
+  .matinee.defile .matinee-collant { padding-top: 40px; }
+}
+
+/* ── Animations (seulement si le système ne demande pas moins de mouvement) ── */
+@media (prefers-reduced-motion: no-preference) {
+  .js .entree { opacity: 0; animation: monter 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) forwards; }
+  .js .mots-animes .m { display: inline-block; opacity: 0; transform: translateY(0.6em) rotate(3deg); filter: blur(6px); }
+  .js .mots-animes.joue .m { animation: mot 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: calc(var(--d, 0s) + var(--i) * 0.06s); }
+  .js .trait-blanc::after { transform: scaleX(0); }
+  .js .promesse.joue .trait-blanc::after { animation: trait 0.7s cubic-bezier(0.65, 0, 0.35, 1) 1.6s forwards; }
+  .js .bandeau-pecheur { opacity: 0; animation: arrivee 1.3s cubic-bezier(0.34, 1.4, 0.64, 1) 0.5s forwards; }
+  .pecheur-tangue { animation: tangue 5s ease-in-out 1.8s infinite; transform-origin: 50% 100%; }
+  .js .bulle { opacity: 0; transform: scale(0.4); transform-origin: 10% 100%; animation: bulle 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 2.1s forwards; }
+  .vague.v1 { animation: houle 9s ease-in-out infinite alternate; }
+  .vague.v2 { animation: houle 6s ease-in-out infinite alternate-reverse; }
+  .js .mot.apparait .mot-pose { transform: translateY(30px) scale(0.85); opacity: 0; transition: transform 0.9s cubic-bezier(0.34, 1.5, 0.64, 1) 0.15s, opacity 0.5s ease 0.15s; }
+  .js .mot.apparait.vu .mot-pose { transform: none; opacity: 1; }
+  .js .mot.apparait .mot-titre { clip-path: inset(0 100% 0 0); transition: clip-path 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.3s; }
+  .js .mot.apparait.vu .mot-titre { clip-path: inset(0 -10% 0 0); }
+  .mot-pose:hover { animation: saute 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .js .fiche-pose { opacity: 0.35; transform: translateY(24px) scale(0.85); transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease; }
+  .js .fiche.active .fiche-pose { opacity: 1; transform: none; }
+  .js .fiche-bulle { opacity: 0; transform: scale(0.5) translateY(10px); transform-origin: 100% 100%; transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s, opacity 0.3s ease 0.15s; }
+  .js .fiche.active .fiche-bulle { opacity: 1; transform: none; }
+  .appel-pose { animation: tangue 4.5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .js .appel-pose.apparait { transform: translateX(60px) rotate(8deg); }
+  .js .appel-pose.apparait.vu { transform: none; animation: tangue 4.5s ease-in-out 0.8s infinite; }
+}
+@keyframes monter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes mot { to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes trait { to { transform: scaleX(1); } }
+@keyframes arrivee { 0% { opacity: 0; transform: translateX(80px) rotate(6deg); } 100% { opacity: 1; transform: none; } }
+@keyframes tangue { 0%, 100% { transform: rotate(-1.8deg) translateY(0); } 50% { transform: rotate(1.8deg) translateY(-8px); } }
+@keyframes bulle { to { opacity: 1; transform: scale(1); } }
+@keyframes houle { from { transform: translateX(-60px); } to { transform: translateX(60px); } }
+@keyframes saute { 0%, 100% { transform: none; } 40% { transform: translateY(-16px) rotate(-4deg); } }
+.vagues { overflow: visible; }
+.vague { transform-box: fill-box; }
