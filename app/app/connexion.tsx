@@ -7,7 +7,7 @@ import { BoutonApple } from '../src/components/BoutonApple';
 import { LiensLegaux } from '../src/components/LiensLegaux';
 import { Bouton, Logo, T } from '../src/components/ui';
 import * as B from '../src/services/backend';
-import { CODE_SMS_DEMO, MODE_DEMO, useApp } from '../src/store';
+import { MODE_DEMO, useApp } from '../src/store';
 import { couleurs as c, polices as f } from '../src/theme';
 import type { Role } from '../src/types';
 
@@ -15,7 +15,8 @@ type Choix = Role | 'pro';
 const EN_ATTENTE = 'peche-connect-inscription'; // rôle et prénom choisis avant de partir chez Google / vers l'e-mail
 const urlActuelle = () => (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href : '');
 
-// Connexion. Démo : numéro + code 123456. Mode réel (Firebase) : Google, Apple ou lien reçu par e-mail,
+// Connexion. Démo : mêmes boutons Google / e-mail que le mode réel, mais connexion simulée (rien n'est envoyé).
+// Mode réel (Firebase) : Google, Apple ou lien reçu par e-mail,
 // gratuits et sans SMS ; à la première connexion, choix du rôle et du prénom.
 export default function Connexion() {
   const app = useApp();
@@ -24,13 +25,10 @@ export default function Connexion() {
   const [retourMemo, setRetourMemo] = useState<string | undefined>();
   const [role, setRole] = useState<Choix>('client');
   const [prenom, setPrenom] = useState('');
-  const [tel, setTel] = useState('');
   const [email, setEmail] = useState('');
-  const [etape, setEtape] = useState<'accueil' | 'code' | 'lien-envoye' | 'confirmer-email'>('accueil');
-  const [code, setCode] = useState('');
+  const [etape, setEtape] = useState<'accueil' | 'lien-envoye' | 'confirmer-email'>('accueil');
   const [erreur, setErreur] = useState('');
   const [occupe, setOccupe] = useState(false);
-  const chiffres = tel.replace(/\D/g, '');
   const [compte, setCompte] = useState<{ email: string; fournisseur: 'google' | 'apple' | 'email' } | null>(null);
   useEffect(() => { if (!MODE_DEMO && app.e.profilIncomplet) B.compteConnecte().then(setCompte).catch(() => {}); }, [app.e.profilIncomplet]);
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
@@ -46,12 +44,12 @@ export default function Connexion() {
 
   const memoriser = () => AsyncStorage.setItem(EN_ATTENTE, JSON.stringify({ role, prenom, retour }));
   // Après connexion : enregistre le profil puis ouvre le bon espace
-  const continuer = async (r: Choix = role, p: string = prenom) => {
+  const continuer = async (r: Choix = role, p: string = prenom, adresseDemo?: string) => {
     setOccupe(true); setErreur('');
     await AsyncStorage.removeItem(EN_ATTENTE);
-    if (r === 'pecheur') { router.replace({ pathname: '/inscription-pecheur', params: { tel: chiffres } }); return; }
-    if (r === 'pro') { router.replace({ pathname: '/inscription-pro', params: { tel: chiffres } }); return; }
-    await app.connecter(chiffres, 'client', p.trim() || 'Client');
+    if (r === 'pecheur') { router.replace({ pathname: '/inscription-pecheur', params: adresseDemo ? { email: adresseDemo } : {} }); return; }
+    if (r === 'pro') { router.replace({ pathname: '/inscription-pro', params: adresseDemo ? { email: adresseDemo } : {} }); return; }
+    await app.connecter('', 'client', p.trim() || 'Client', adresseDemo);
     setOccupe(false);
     // on revient là où on était (panier, mes bons…) ; sinon on va aux étals
     const brut = retour ?? retourMemo;
@@ -78,14 +76,11 @@ export default function Connexion() {
     setOccupe(false);
   };
 
-  // ── démo : numéro + code ──
-  const envoyerCode = () => { setErreur(''); setEtape('code'); };
-  const validerCode = async () => {
-    if (code !== CODE_SMS_DEMO) { setErreur('Code incorrect (démo : ' + CODE_SMS_DEMO + ').'); return; }
-    await continuer();
-  };
+  // ── démo : connexion simulée, aucun compte Google ni e-mail n'est utilisé ──
+  const ADRESSE_DEMO = 'vous@gmail.com';
   // ── mode réel ──
   const google = async () => {
+    if (MODE_DEMO) { await continuer(role, prenom, ADRESSE_DEMO); return; }
     setErreur(''); setOccupe(true); await memoriser();
     try { await B.connexionGoogle(); await apresConnexion(); } catch (err) { setErreur((err as Error).message); }
     setOccupe(false);
@@ -96,6 +91,7 @@ export default function Connexion() {
     setOccupe(false);
   };
   const lienEmail = async () => {
+    if (MODE_DEMO) { await continuer(role, prenom, email.trim()); return; }
     setErreur(''); setOccupe(true); await memoriser();
     try { await B.envoyerLienEmail(email); setEtape('lien-envoye'); } catch (err) { setErreur((err as Error).message); }
     setOccupe(false);
@@ -171,32 +167,31 @@ export default function Connexion() {
             </View>
             {choixRole}
             {MODE_DEMO ? (
+              <T gris petit style={{ textAlign: 'center' }}>Démo : la connexion est simulée, aucun compte Google ni e-mail n’est utilisé.</T>
+            ) : null}
+            {(() => {
+              const avecGoogle = MODE_DEMO || B.CONNEXION_GOOGLE;
+              const avecEmail = MODE_DEMO || B.CONNEXION_EMAIL;
+              const avecApple = !MODE_DEMO && B.CONNEXION_APPLE;
+              return (
               <>
-                <View style={{ gap: 6 }}>
-                  <T gras>Votre numéro de téléphone</T>
-                  <TextInput value={tel} onChangeText={setTel} placeholder="0696 12 34 56" keyboardType="phone-pad" style={st.champ} autoComplete="tel" />
-                  <T gris petit>Démo : aucun SMS n’est envoyé, le code est {CODE_SMS_DEMO}.</T>
-                </View>
-                <Bouton titre="Recevoir le code" onPress={envoyerCode} desactive={chiffres.length < 10} />
-              </>
-            ) : (
-              <>
-                {B.CONNEXION_GOOGLE ? (
+                {avecGoogle ? (
                   <Pressable accessibilityRole="button" onPress={google} disabled={occupe || prenomManquant} style={[st.fournisseur, (occupe || prenomManquant) && { opacity: 0.4 }]}>
                     <T tresGras style={{ fontSize: 18, color: '#4285F4' }}>G</T><T tresGras style={{ fontSize: 16 }}>Continuer avec Google</T>
                   </Pressable>
                 ) : null}
-                {B.CONNEXION_APPLE ? <BoutonApple onPress={apple} desactive={occupe || prenomManquant} /> : null}
-                {B.CONNEXION_EMAIL ? (
+                {avecApple ? <BoutonApple onPress={apple} desactive={occupe || prenomManquant} /> : null}
+                {avecEmail ? (
                   <View style={{ gap: 8 }}>
-                    {B.CONNEXION_GOOGLE || B.CONNEXION_APPLE ? <T gris petit style={{ textAlign: 'center' }}>ou avec votre e-mail</T> : null}
+                    {avecGoogle || avecApple ? <T gris petit style={{ textAlign: 'center' }}>ou avec votre e-mail</T> : null}
                     <TextInput value={email} onChangeText={setEmail} placeholder="vous@exemple.fr" keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={st.champ} accessibilityLabel="Adresse e-mail" />
                     <Bouton titre={occupe ? 'Envoi…' : 'Recevoir un lien de connexion'} onPress={lienEmail} desactive={!emailOk || occupe || prenomManquant} />
                     <T gris petit>Pas de mot de passe : on vous envoie un lien, vous le touchez, vous êtes connecté.</T>
                   </View>
                 ) : null}
               </>
-            )}
+              );
+            })()}
             {message}
             {role === 'client' ? (
               <Pressable accessibilityRole="button" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(client)'))} style={{ alignSelf: 'center', padding: 8 }}>
@@ -205,17 +200,6 @@ export default function Connexion() {
             ) : null}
             <T gris petit style={{ textAlign: 'center' }}>En continuant, vous acceptez les conditions générales et la politique de confidentialité.</T>
             <LiensLegaux centre />
-          </>
-        ) : etape === 'code' ? (
-          <>
-            <View style={{ gap: 6 }}>
-              <T tresGras style={{ fontSize: 24 }}>Code reçu par SMS</T>
-              <T gris>Démo : tapez {CODE_SMS_DEMO}.</T>
-            </View>
-            <TextInput value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} placeholder="••••••" keyboardType="number-pad" style={[st.champ, st.code]} autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={6} />
-            {message}
-            <Bouton titre="Valider" onPress={validerCode} desactive={code.length !== 6} />
-            <Pressable onPress={() => { setEtape('accueil'); setCode(''); setErreur(''); }}><T gras style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Changer de numéro</T></Pressable>
           </>
         ) : etape === 'lien-envoye' ? (
           <>

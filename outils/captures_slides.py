@@ -14,8 +14,8 @@ async def main():
         async def bas(): await pg.mouse.move(195, 500); await pg.mouse.wheel(0, 2500); await pg.wait_for_timeout(900)
         # client
         await pg.goto(BASE + '/connexion'); await pg.wait_for_timeout(2000); await photo('01-connexion')
-        await pg.get_by_placeholder('Ex. Sophie').fill('Bertrand'); await pg.get_by_placeholder('0696 12 34 56').fill('0696123456')
-        await clic('Recevoir le code'); await pg.get_by_placeholder('••••••').fill('123456'); await clic('Valider', s=1800)
+        await pg.get_by_placeholder('Ex. Sophie').fill('Bertrand')
+        await clic('Continuer avec Google', s=1800)
         await photo('02-accueil')
         await pg.goto(BASE + '/carte'); await pg.wait_for_timeout(1800); await photo('03-carte')
         await pg.goto(BASE + '/'); await pg.wait_for_timeout(1200); await clic('Étal de', s=1500)
@@ -37,8 +37,7 @@ async def main():
         # pêcheur
         await clic('Me déconnecter')
         await pg.get_by_text('Pêcheur', exact=True).filter(visible=True).click(); await pg.wait_for_timeout(500)
-        await pg.get_by_placeholder('0696 12 34 56').fill('0696999999'); await clic('Recevoir le code')
-        await pg.get_by_placeholder('••••••').fill('123456'); await clic('Valider', s=1200)
+        await clic('Continuer avec Google', s=1200)
         await pg.get_by_placeholder('Ex. Jean-Marc').fill('Louis'); await pg.get_by_placeholder('Ex. Yole Bèl Lanmè').fill('Ti Moun')
         await pg.get_by_placeholder('Ex. FF 890414').fill('FF 123456'); await pg.get_by_placeholder('Numéro d’identification du marin').fill('AB123456')
         await pg.wait_for_timeout(500); await bas(); await photo('13-inscription-pecheur')
@@ -54,7 +53,6 @@ async def main():
         # pro
         await pg.goto(BASE + '/compte'); await pg.wait_for_timeout(1000); await clic('Me déconnecter')
         await pg.get_by_text('Professionnel', exact=True).filter(visible=True).click(); await pg.wait_for_timeout(800); await photo('19-connexion-pro')
-        await pg.get_by_placeholder('0696 12 34 56').fill('0696555555'); await clic('Recevoir le code')
-        await pg.get_by_placeholder('••••••').fill('123456'); await clic('Valider', s=1500); await photo('20-inscription-pro')
+        await clic('Continuer avec Google', s=1500); await photo('20-inscription-pro')
         await b.close()
 asyncio.run(main())
