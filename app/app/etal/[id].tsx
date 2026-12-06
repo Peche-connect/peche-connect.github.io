@@ -22,6 +22,7 @@ export default function EtalEcran() {
   const { grand } = useGrille();
   const marges = useSafeAreaInsets();
   const [reglage, setReglage] = useState<{ produitId: string; kg: number } | null>(null);
+  const [coupes, setCoupes] = useState<Record<string, string>>({}); // coupe choisie avant l'ajout au panier
   if (!e) return <SafeAreaView style={{ flex: 1 }}><Vide titre="Étal introuvable" texte="Il n’est peut-être plus en ligne aujourd’hui." action="Retour à l’accueil" onAction={() => router.replace('/(client)')} /></SafeAreaView>;
 
   const suivi = app.e.favoris.includes(e.id); // pêcheur favori : alerte à chaque arrivage ou sortie
@@ -30,7 +31,7 @@ export default function EtalEcran() {
   const pro = !!app.e.session?.pro;
   const pas = (produitId: string, signe: 1 | -1, pasKg = 0.5) => {
     const q = app.kgPanier(e.id, produitId);
-    app.reglerKg(e.id, produitId, q === 0 && signe > 0 ? 1 : q + (pro ? Math.max(1, pasKg) : pasKg) * signe);
+    app.reglerKg(e.id, produitId, q === 0 && signe > 0 ? 1 : q + (pro ? Math.max(1, pasKg) : pasKg) * signe, coupes[produitId]);
   };
   const prodReglage = reglage ? e.produits.find((p) => p.id === reglage.produitId) : undefined;
 
@@ -97,17 +98,31 @@ export default function EtalEcran() {
           }
           const lignesP = app.e.panier?.etalId === e.id ? app.e.panier.lignes.filter((l) => l.produitId === p.id) : [];
           const dansPanier = lignesP.length > 0;
+          // coupe : celle du panier, sinon celle choisie, sinon la première proposée par le pêcheur
+          const coupe = lignesP[0]?.preparation ?? coupes[p.id] ?? p.preparations[0]?.nom;
+          const choixCoupe = (p.format === 'kilo' || p.format === 'piece') && p.preparations.length > 1 && dispo && !autre;
           return (
             <Apparition key={p.id} delai={Math.min(i, 6) * 80} style={grand ? { width: '48.9%' } : undefined}>
               <View style={[st.carte, dansPanier && st.carteChoisie, { opacity: dispo ? 1 : 0.5 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <T tresGras style={{ fontSize: 21, lineHeight: 25 }}>{p.espece}{p.format === 'portion' && p.portion ? ' · ' + p.portion.type.toLowerCase() : ''}</T>
-                    <T gris petit>{o.detail}</T>
+                    {choixCoupe && p.format === 'kilo' ? null : <T gris petit>{o.detail}</T>}
                   </View>
-                  <Prix texte={o.prix} style={{ fontSize: 16 }} />
+                  <Rebond cle={coupe ?? ''}><Prix texte={choixCoupe ? euro(p.prixKg + (p.preparations.find((y) => y.nom === coupe)?.supplementKg ?? 0)) + '/kg' : o.prix} style={{ fontSize: 16 }} /></Rebond>
                 </View>
                 <T gris style={{ fontSize: 12 }}>{mentionsObligatoires(p.espece, p.engin)}</T>
+                {choixCoupe ? (
+                  <View style={{ gap: 6 }}>
+                    <T gras petit>Choisissez la coupe</T>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {p.preparations.map((pp) => (
+                        <Chip key={pp.nom} actif={coupe === pp.nom} titre={pp.nom + ' · ' + euro(p.prixKg + pp.supplementKg) + '/kg'}
+                          onPress={() => { setCoupes({ ...coupes, [p.id]: pp.nom }); if (dansPanier) app.choisirCoupe(e.id, p.id, pp.nom); }} />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44 }}>
                   {dansPanier ? (
                     <Rebond cle={sousTotal(lignesP)} style={{ flexShrink: 1 }}>
@@ -122,7 +137,7 @@ export default function EtalEcran() {
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {(p.pieces ?? []).map((x) => {
                         const pris = app.pieceDansPanier(e.id, p.id, x.id);
-                        return <Chip key={x.id} titre={(pris ? '✓ ' : '') + '~' + kg(x.poidsKg) + ' · ≈ ' + euro(x.poidsKg * p.prixKg)} actif={pris} onPress={() => app.basculerPiece(e.id, p.id, x.id)} />;
+                        return <Chip key={x.id} titre={(pris ? '✓ ' : '') + '~' + kg(x.poidsKg) + ' · ≈ ' + euro(x.poidsKg * p.prixKg)} actif={pris} onPress={() => app.basculerPiece(e.id, p.id, x.id, coupe)} />;
                       })}
                     </View>
                   </View>

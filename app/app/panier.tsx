@@ -65,7 +65,7 @@ export default function PanierEcran() {
               ) : null}
               {(l.format === 'kilo' || l.format === 'piece' || !l.format) && pr.preparations.length > 1 ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {pr.preparations.map((pp) => <Chip key={pp.nom} titre={pp.nom + (pp.supplementKg ? ' +' + pp.supplementKg + ' €/kg' : '')} actif={l.preparation === pp.nom} onPress={() => app.choisirPreparation(cle, pp.nom)} />)}
+                  {pr.preparations.map((pp) => <Chip key={pp.nom} titre={pp.nom + ' · ' + euro(l.prixKg + pp.supplementKg) + '/kg'} actif={l.preparation === pp.nom} onPress={() => app.choisirPreparation(cle, pp.nom)} />)}
                 </View>
               ) : <T gris petit>{l.format === 'lot' ? 'Prix fixe, sans pesée' : l.format === 'portion' ? 'Déjà préparé, payé au poids réel' : l.preparation}</T>}
               {l.format === 'piece' ? <T gris petit>Poids approximatif : vous payez le poids réel à la pesée.</T> : null}

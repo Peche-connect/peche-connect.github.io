@@ -9,6 +9,7 @@ import { useApp } from '../store';
 import { couleurs as c } from '../theme';
 import { IcCompte } from './icones';
 import { Feuille, Logo, Rond, T } from './ui';
+import { ouvrirPageSite } from './Vitrine';
 
 export function BarreHaut({ state, descriptors, navigation }: BottomTabBarProps) {
   const app = useApp();
@@ -41,6 +42,9 @@ export function BarreHaut({ state, descriptors, navigation }: BottomTabBarProps)
             );
           })}
         </View>
+        <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} style={{ paddingHorizontal: 10, paddingVertical: 9 }}>
+          <T gras style={{ fontSize: 15, color: c.marine, textDecorationLine: 'underline' }}>Le projet</T>
+        </Pressable>
         {app.e.session ? <Rond label="Mon compte" onPress={() => router.push('/compte')}><IcCompte /></Rond>
           : <Pressable accessibilityRole="button" onPress={() => router.push('/connexion')} style={{ backgroundColor: c.marine, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 }}><T tresGras style={{ fontSize: 14, color: '#fff' }}>{app.e.profilIncomplet ? 'Terminer l’inscription' : 'Se connecter'}</T></Pressable>}
       </View>

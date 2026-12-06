@@ -6,7 +6,7 @@ import { BanniereInstaller } from '../../src/components/BanniereInstaller';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
 import { Apparition, Bulle, MotsQuiMontent } from '../../src/components/Mouvement';
-import { CommentCaMarche, Garanties, PiedDePage } from '../../src/components/Vitrine';
+import { CommentCaMarche, Garanties, ouvrirPageSite, PiedDePage } from '../../src/components/Vitrine';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
 import { Chip, Feuille, Logo, Rond, T, Vide } from '../../src/components/ui';
 import { FILTRES, PORTS } from '../../src/data/demo';
@@ -80,6 +80,11 @@ export default function Accueil() {
                   </Pressable>
                 </Apparition>
               ) : null}
+              <Apparition delai={1100} decalage={6} style={{ alignSelf: 'flex-start' }}>
+                <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} hitSlop={8}>
+                  <T tresGras style={{ color: '#fff', fontSize: 13.5, textDecorationLine: 'underline' }}>Découvrir le projet ›</T>
+                </Pressable>
+              </Apparition>
             </View>
             <Image source={require('../../assets/personnage/poisson-fier.png')} style={grand ? st.persoGrand : st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur montre fièrement un vivaneau" />
             <Bulle texte="Pêché ce matin !" style={grand ? { right: 170, top: 18 } : { right: 10, top: 8 }} />

@@ -16,6 +16,9 @@ import { useApp } from '../../src/store';
 import { couleurs as c } from '../../src/theme';
 
 type L = Omit<Produit, 'id'>;
+// Coupes que le pêcheur peut proposer (liste fermée aussi côté serveur : functions/src/regles.ts), supplément au kilo par défaut
+const COUPES = ['Entier', 'Écaillé et vidé', 'En tranches', 'En darnes', 'En filets'];
+const SUPPLEMENT_COUPE: Record<string, number> = { 'Écaillé et vidé': 1, 'En darnes': 2, 'En filets': 4 };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 let n = 0; const nouvelId = () => 'n' + Date.now().toString(36) + (n++);
 
@@ -102,6 +105,30 @@ export default function Arrivage() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <T gris style={{ width: 92 }}>Prix au kilo</T>
                 <Reglage label="le prix" valeur={euro(l.prixKg) + '/kg'} onMoins={() => maj(i, (x) => ({ ...x, prixKg: Math.max(1, x.prixKg - 0.5) }))} onPlus={() => maj(i, (x) => ({ ...x, prixKg: x.prixKg + 0.5 }))} />
+              </View>
+            ) : null}
+            {(l.format === 'kilo' || l.format === 'piece') && l.espece !== 'Langouste' ? (
+              <View style={{ gap: 8 }}>
+                <T gris>Coupes proposées (le client choisit) :</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {COUPES.map((nom) => {
+                    const pris = l.preparations.some((x) => x.nom === nom);
+                    return <Chip key={nom} titre={(pris ? '✓ ' : '') + nom} actif={pris} onPress={() => maj(i, (x) => {
+                      const a = x.preparations.filter((y) => y.nom !== nom);
+                      if (pris) return a.length ? { ...x, preparations: a } : x; // au moins une coupe
+                      return { ...x, preparations: [...x.preparations, { nom, supplementKg: SUPPLEMENT_COUPE[nom] ?? 0 }].sort((m, o) => COUPES.indexOf(m.nom) - COUPES.indexOf(o.nom)) };
+                    })} />;
+                  })}
+                </View>
+                {l.preparations.filter((x) => COUPES.includes(x.nom)).map((pp) => (
+                  <View key={pp.nom} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <T gras style={{ width: 120 }}>{pp.nom}</T>
+                    <Reglage label={'le supplément ' + pp.nom} valeur={pp.supplementKg ? '+' + euro(pp.supplementKg) + '/kg' : 'sans supplément'}
+                      onMoins={() => maj(i, (x) => ({ ...x, preparations: x.preparations.map((y) => (y.nom === pp.nom ? { ...y, supplementKg: Math.max(0, y.supplementKg - 0.5) } : y)) }))}
+                      onPlus={() => maj(i, (x) => ({ ...x, preparations: x.preparations.map((y) => (y.nom === pp.nom ? { ...y, supplementKg: Math.min(50, y.supplementKg + 0.5) } : y)) }))} />
+                  </View>
+                ))}
+                <T gris petit>Le supplément s’ajoute au prix au kilo ({euro(l.prixKg)}/kg).</T>
               </View>
             ) : null}
             {l.format === 'kilo' ? (

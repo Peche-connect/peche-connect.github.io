@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { AVIS_DEMO, ETALS_DEMO, PORTS, sortiesDemo } from './data/demo';
-const VERSION_DEMO = 4; // à augmenter quand les données de démo changent de forme
+const VERSION_DEMO = 5; // à augmenter quand les données de démo changent de forme
 import { distanceKm, FRAIS_LIVRAISON, heure, kg, LIVRAISON_MIN_KG } from './format';
 import { REGLES_ANNULATION } from './annulation';
 import { compterEssai, lireFile, mettreEnFile, nouvelId, perime, retirerDeFile } from './fileAttente';
@@ -303,13 +303,14 @@ function useMagasin() {
 
     // ───────── Panier (toujours sur le téléphone) ─────────
     // Au kilo : poids voulu (pas de 0,5 ou 1 kg)
-    reglerKg(etalId: string, produitId: string, q: number) {
+    reglerKg(etalId: string, produitId: string, q: number, coupe?: string) {
       maj((x) => {
         const et = x.etals.find((t) => t.id === etalId)!; const pr = et.produits.find((p) => p.id === produitId)!;
         q = Math.max(0, Math.min(pr.dispoKg, Math.round(q * 10) / 10));
         if (!x.panier || x.panier.etalId !== etalId) x.panier = { etalId, lignes: [] };
         let l = x.panier.lignes.find((y) => y.produitId === produitId);
-        if (!l && q > 0) { l = { produitId, espece: pr.espece, engin: pr.engin, format: 'kilo', kg: 0, prixKg: pr.prixKg, preparation: pr.preparations[0]?.nom ?? 'Entier', supplementKg: pr.preparations[0]?.supplementKg ?? 0 }; x.panier.lignes.push(l); }
+        const pk = pr.preparations.find((y) => y.nom === coupe) ?? pr.preparations[0];
+        if (!l && q > 0) { l = { produitId, espece: pr.espece, engin: pr.engin, format: 'kilo', kg: 0, prixKg: pr.prixKg, preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 }; x.panier.lignes.push(l); }
         if (l) l.kg = q;
         x.panier.lignes = x.panier.lignes.filter((y) => y.kg > 0 || (y.nombre ?? 0) > 0);
         if (!x.panier.lignes.length) x.panier = null;
@@ -317,15 +318,16 @@ function useMagasin() {
       });
     },
     // À la pièce : le client choisit un poisson précis (poids approximatif)
-    basculerPiece(etalId: string, produitId: string, pieceId: string) {
+    basculerPiece(etalId: string, produitId: string, pieceId: string, coupe?: string) {
       maj((x) => {
         const pr = x.etals.find((t) => t.id === etalId)!.produits.find((p) => p.id === produitId)!;
         const piece = pr.pieces?.find((q) => q.id === pieceId); if (!piece) return x;
         if (!x.panier || x.panier.etalId !== etalId) x.panier = { etalId, lignes: [] };
         const deja = x.panier.lignes.find((l) => l.produitId === produitId && l.pieceId === pieceId);
         if (deja) x.panier.lignes = x.panier.lignes.filter((l) => l !== deja);
-        else x.panier.lignes.push({ produitId, pieceId, espece: pr.espece, engin: pr.engin, format: 'piece', kg: piece.poidsKg, prixKg: pr.prixKg, tete: 'avec',
-          preparation: pr.preparations[0]?.nom ?? 'Entier', supplementKg: pr.preparations[0]?.supplementKg ?? 0 });
+        const pk = pr.preparations.find((y) => y.nom === coupe) ?? pr.preparations[0];
+        if (!deja) x.panier.lignes.push({ produitId, pieceId, espece: pr.espece, engin: pr.engin, format: 'piece', kg: piece.poidsKg, prixKg: pr.prixKg, tete: 'avec',
+          preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 });
         if (!x.panier.lignes.length) x.panier = null;
         return x;
       });
@@ -347,6 +349,16 @@ function useMagasin() {
         if (l) { l.nombre = n; l.kg = pr.format === 'portion' ? Math.round(n * pr.portion!.poidsKg * 10) / 10 : pr.lot?.unite === 'kg' ? n * pr.lot.quantite : 0; }
         x.panier.lignes = x.panier.lignes.filter((y) => y.kg > 0 || (y.nombre ?? 0) > 0);
         if (!x.panier.lignes.length) x.panier = null;
+        return x;
+      });
+    },
+    // Coupe choisie sur l'étal : s'applique à toutes les lignes de ce poisson déjà dans le panier
+    choisirCoupe(etalId: string, produitId: string, nom: string) {
+      maj((x) => {
+        if (!x.panier || x.panier.etalId !== etalId) return x;
+        const pr = x.etals.find((t) => t.id === etalId)?.produits.find((p) => p.id === produitId);
+        const prep = pr?.preparations.find((p) => p.nom === nom); if (!prep) return x;
+        x.panier.lignes.forEach((l) => { if (l.produitId === produitId) { l.preparation = prep.nom; l.supplementKg = prep.supplementKg; } });
         return x;
       });
     },
