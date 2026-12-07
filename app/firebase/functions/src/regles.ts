@@ -7,7 +7,10 @@ export const ESPECES = ['Thon jaune', 'Bonite', 'Marlin bleu', 'Dorade coryphèn
 export const PREPARATIONS = ['Entier', 'Entière', 'Vendu entier', 'Vivante', 'Nettoyé', 'Écaillé et vidé', 'En tranches', 'En filets', 'En darnes'];
 export const PORTS = ['Grand-Rivière', 'Basse-Pointe', 'Le Marigot', 'Tartane', 'Trinité', 'Le Robert', 'Le François', 'Le Vauclin', 'Le Marin',
   'Sainte-Anne', 'Sainte-Luce', 'Le Diamant', 'Les Anses-d’Arlet', 'Les Trois-Îlets', 'Ducos', 'Le Lamentin', 'Fort-de-France', 'Fond Lahaye',
-  'Case-Pilote', 'Belle-Fontaine', 'Le Carbet', 'Saint-Pierre', 'Le Prêcheur'];
+  'Case-Pilote', 'Belle-Fontaine', 'Le Carbet', 'Saint-Pierre', 'Le Prêcheur',
+  // Guadeloupe, Saint-Martin, Saint-Barthélemy (lancement dans toutes les Petites Antilles françaises)
+  'Pointe-à-Pitre', 'Le Moule', 'Saint-François', 'Sainte-Anne (Guadeloupe)', 'Port-Louis', 'Deshaies', 'Bouillante', 'Vieux-Fort', 'Basse-Terre',
+  'Les Saintes (Terre-de-Haut)', 'Marie-Galante (Grand-Bourg)', 'La Désirade', 'Marigot', 'Grand-Case', 'Quartier d’Orléans', 'Gustavia', 'Lorient (Saint-Barthélemy)'];
 export const TYPES_PRO = ['Restaurant', 'Poissonnerie', 'Revendeur', 'Traiteur'];
 export const CODE_BON = /^R-\d{1,9}$/;
 

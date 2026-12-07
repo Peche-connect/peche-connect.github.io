@@ -71,7 +71,7 @@ export function CarteIle({ infos, choisi, onChoisir }: { infos: Record<string, I
   return (
     <View style={{ flex: 1, backgroundColor: MER, overflow: 'hidden' }} onLayout={auLayout} {...pan.panHandlers}>
       <Image source={require('../../assets/carte-ile.png')} style={{ position: 'absolute', left: fx, top: fy, width: W * s, height: H * s }} accessibilityLabel="Carte de la Martinique" />
-      {Object.entries(PORTS).map(([nom, p]) => {
+      {Object.entries(PORTS).filter(([, p]) => !p.ile || p.ile === 'Martinique').map(([nom, p]) => {
         const [x, y] = ecran(...(proj(p.lat, p.lon) as [number, number]));
         const gros = p.type === 'Port territorial' || p.type === 'Marché';
         const r = (gros ? 13 : 9) * Math.min(1.4, 0.9 + vue.z * 0.12);

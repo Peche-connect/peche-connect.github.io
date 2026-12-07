@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BanniereInstaller } from '../../src/components/BanniereInstaller';
@@ -10,7 +10,9 @@ import { Apparition, Bulle, MotsQuiMontent } from '../../src/components/Mouvemen
 import { CommentCaMarche, Garanties, ouvrirPageSite, PiedDePage } from '../../src/components/Vitrine';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
 import { Chip, Feuille, Logo, Rond, T, Vide } from '../../src/components/ui';
-import { FILTRES, PORTS } from '../../src/data/demo';
+import { ChoixPort } from '../../src/components/ChoixPort';
+import { FILTRES, ileDe } from '../../src/data/demo';
+import { portParPosition, premiereVisite } from '../../src/localisation';
 import { disponible } from '../../src/formats';
 import { useGrille } from '../../src/ecran';
 import { useApp } from '../../src/store';
@@ -21,6 +23,9 @@ export default function Accueil() {
   const [filtre, setFiltre] = useState('Tout');
   const [q, setQ] = useState('');
   const [choixCommune, setChoixCommune] = useState(false);
+  // première visite : on cherche l'île de la personne (Martinique, Guadeloupe, Saint-Martin, Saint-Barth)
+  useEffect(() => { premiereVisite().then(async (oui) => { if (!oui) return; const p = await portParPosition(); if (p) app.choisirCommune(p); }); }, []);
+  const ile = ileDe(app.e.commune);
   const { grand, largeurCarte, ecart } = useGrille();
   // téléphone : défilement de côté ; ordinateur : grille de cartes
   const rangee = (etals: typeof app.e.etals) => grand
@@ -28,6 +33,7 @@ export default function Accueil() {
     : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>{etals.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 6) * 90}><CarteEtal etal={e} /></Apparition>)}</ScrollView>;
 
   const liste = useMemo(() => app.e.etals.filter((e) => {
+    if (ileDe(e.port) !== ileDe(app.e.commune)) return false; // seulement les pêcheurs de son île
     if (filtre === 'Moins d’1 h' && !app.frais(e)) return false;
     if (filtre !== 'Tout' && filtre !== 'Moins d’1 h' && !e.produits.some((p) => p.espece.startsWith(filtre) && disponible(p))) return false;
     const t = q.trim().toLowerCase();
@@ -36,7 +42,7 @@ export default function Accueil() {
   }).sort((a, b) => app.km(a) - app.km(b)), [app, filtre, q]);
   const recents = liste.filter(app.frais);
   // le dernier pêcheur rentré (débarqué avant « maintenant »)
-  const dernier = app.e.etals.filter((x) => x.produits.length && x.debarque <= app.e.horloge).sort((a, b) => b.debarque - a.debarque)[0];
+  const dernier = app.e.etals.filter((x) => ileDe(x.port) === ile && x.produits.length && x.debarque <= app.e.horloge).sort((a, b) => b.debarque - a.debarque)[0];
   const accueilPlein = filtre === 'Tout' && !q;
   // sur l'accueil, la grande liste ne répète pas les étals déjà montrés dans « Arrivé il y a moins d'une heure »
   const montrerRecents = recents.length > 0 && filtre !== 'Moins d’1 h';
@@ -74,30 +80,28 @@ export default function Accueil() {
         {filtre === 'Tout' && !q ? <BanniereInstaller /> : null}
         {filtre === 'Tout' && !q ? (
           <View style={[st.bandeau, grand && st.bandeauGrand]}>
-            <View style={{ width: grand ? '68%' : '60%', gap: 8 }}>
-              <MotsQuiMontent texte="Le poisson du jour, en direct des pêcheurs" style={{ color: '#fff', fontSize: grand ? 30 : 21, lineHeight: grand ? 35 : 25 }} />
+            {/* grande photo du port, voilée de marine à gauche pour que le texte reste lisible */}
+            <Image source={require('../../assets/ambiance/port-bandeau.jpg')} style={st.fondPhoto} resizeMode="cover" accessibilityLabel="Yoles de pêcheurs au port" />
+            <Image source={require('../../assets/ambiance/voile-marine.png')} style={st.fondPhoto} resizeMode="stretch" />
+            <View style={{ width: grand ? '60%' : '62%', gap: 10 }}>
+              <MotsQuiMontent texte="Le poisson du jour, en direct des pêcheurs" style={{ color: '#fff', fontSize: grand ? 34 : 23, lineHeight: grand ? 39 : 27 }} />
               <Apparition delai={650} decalage={8}>
-                <T gras style={{ color: 'rgba(255,255,255,0.88)', fontSize: grand ? 16 : 14 }}>{liste.length} étals ouverts ce matin{grand ? ' · Réservez. Payez. Récupérez.' : ''}</T>
+                <T gras style={{ color: '#fff', fontSize: grand ? 16 : 14 }}>{liste.length ? liste.length + (liste.length > 1 ? ' étals ouverts' : ' étal ouvert') + ' ce matin' : app.e.etals.some((x) => ileDe(x.port) === ile) ? 'Aucun étal pour cette recherche' : 'Bientôt en ' + ile}{dernier && liste.length ? ' · dernier arrivage ' + app.depuis(dernier) : ''}</T>
               </Apparition>
-              {dernier ? (
-                <Apparition delai={900} decalage={8} style={{ alignSelf: 'flex-start' }}>
-                  <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/etal/[id]', params: { id: dernier.id } })} style={st.pastille}>
-                    <T tresGras style={{ fontSize: 12.5, color: c.texte }}>Dernier arrivage {app.depuis(dernier)} · {dernier.pecheur}, {dernier.port}</T>
-                  </Pressable>
-                </Apparition>
-              ) : null}
-              <Apparition delai={1100} decalage={6} style={{ alignSelf: 'flex-start' }}>
-                <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} hitSlop={8} style={{ backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 2 }}>
-                  <T tresGras style={{ color: c.marine, fontSize: 13.5 }}>Découvrir le projet ›</T>
+              <Apparition delai={1000} decalage={6} style={{ alignSelf: 'flex-start' }}>
+                <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} hitSlop={8} style={{ backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, marginTop: 4 }}>
+                  <T tresGras style={{ color: c.marine, fontSize: 14 }}>Découvrir le projet ›</T>
                 </Pressable>
               </Apparition>
             </View>
             <Image source={require('../../assets/personnage/poisson-fier.png')} style={grand ? st.persoGrand : st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur montre fièrement un vivaneau" />
-            <Bulle texte="Pêché ce matin !" style={grand ? { right: 170, top: 18 } : { right: 10, top: 8 }} />
+            {liste.length ? <Bulle texte="Pêché ce matin !" style={grand ? { right: 190, top: 22 } : { right: 10, top: 10 }} /> : null}
           </View>
         ) : null}
         {!liste.length ? (
-          <Vide titre="Aucun étal ne correspond" texte="Essayez un autre poisson ou effacez la recherche." action="Tout afficher" onAction={() => { setFiltre('Tout'); setQ(''); }} />
+          !app.e.etals.some((e) => ileDe(e.port) === ile)
+            ? <Vide titre={'Bientôt en ' + ile} texte={'Les pêcheurs de ' + ile + ' arrivent sur Pêche Connect. Choisissez vos poissons préférés dans « Précommande » : vous serez prévenu dès le premier arrivage.'} action="Changer de port" onAction={() => setChoixCommune(true)} />
+            : <Vide titre="Aucun étal ne correspond" texte="Essayez un autre poisson ou effacez la recherche." action="Tout afficher" onAction={() => { setFiltre('Tout'); setQ(''); }} />
         ) : (
           <>
             {filtre === 'Tout' && !q && mesPoissons.length ? (
@@ -153,23 +157,20 @@ export default function Accueil() {
         <PiedDePage />
       </ScrollView>
       <Feuille visible={choixCommune} onFermer={() => setChoixCommune(false)} titre="Retrait près de…">
-        {Object.keys(PORTS).map((p) => (
-          <Pressable key={p} onPress={() => { app.choisirCommune(p); setChoixCommune(false); }} style={st.option}>
-            <T tresGras style={{ flex: 1 }}>{p}</T>{app.e.commune === p ? <T tresGras>✓</T> : null}
-          </Pressable>
-        ))}
+        <ChoixPort actuel={app.e.commune} onChoisir={(p) => { app.choisirCommune(p); setChoixCommune(false); }} />
       </Feuille>
     </SafeAreaView>
   );
 }
 
 const st = StyleSheet.create({
-  bandeau: { marginHorizontal: 16, minHeight: 200, borderRadius: 18, paddingLeft: 18, paddingVertical: 18, justifyContent: 'center', overflow: 'hidden', backgroundColor: c.marine },
-  bandeauGrand: { minHeight: 200, paddingLeft: 36 },
-  persoGrand: { position: 'absolute', right: 40, bottom: -6, width: 170, height: 205 },
+  bandeau: { marginHorizontal: 16, minHeight: 250, borderRadius: 20, paddingLeft: 20, paddingVertical: 22, justifyContent: 'center', overflow: 'hidden', backgroundColor: c.marine },
+  bandeauGrand: { minHeight: 330, paddingLeft: 44 },
+  persoGrand: { position: 'absolute', right: 48, bottom: -6, width: 230, height: 288 },
+  fondPhoto: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   pastille: { backgroundColor: '#e5e5e2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   grille: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 },
-  perso: { position: 'absolute', right: 4, bottom: -4, width: 122, height: 152 },
+  perso: { position: 'absolute', right: 2, bottom: -4, width: 140, height: 175 },
   recherche: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 16, height: 46 },
   champ: { flex: 1, fontSize: 16, fontFamily: f.normal, color: c.texte, height: 46 },
   h2: { fontSize: 19, paddingHorizontal: 16, marginTop: 4 },

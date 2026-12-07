@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CarteIle } from '../../src/components/CarteIle';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Chip, Logo, Prix, T } from '../../src/components/ui';
-import { FILTRES, PORTS } from '../../src/data/demo';
+import { Chip, Logo, Prix, T, Vide } from '../../src/components/ui';
+import { FILTRES, ileDe, PORTS } from '../../src/data/demo';
 import { distanceKm, euro, heure } from '../../src/format';
 import { disponible } from '../../src/formats';
 import { useGrandEcran } from '../../src/ecran';
@@ -28,7 +28,7 @@ export default function Carte() {
       <View style={{ paddingHorizontal: 16, paddingTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {grand ? null : <Logo />}
-          <View><T gris petit>Arrivages du jour</T><T tresGras style={{ fontSize: 17 }}>Martinique</T></View>
+          <View><T gris petit>Arrivages du jour</T><T tresGras style={{ fontSize: 17 }}>{ileDe(app.e.commune)}</T></View>
         </View>
         <View style={st.bascule}>
           <Pressable onPress={() => router.navigate('/(client)')} style={st.basc}><T gras gris>Liste</T></Pressable>
@@ -39,6 +39,11 @@ export default function Carte() {
         {FILTRES.map((x) => <Chip key={x} titre={x} actif={filtre === x} onPress={() => setFiltre(x)} />)}
       </ScrollView>
 
+      {ileDe(app.e.commune) !== 'Martinique' ? (
+        <View style={{ flex: 1 }}>
+          <Vide titre={'La carte de ' + ileDe(app.e.commune) + ' arrive bientôt'} texte="Pour l’instant, la carte des arrivages couvre la Martinique. La liste des étals de votre île est sur l’accueil." action="Voir la liste" onAction={() => router.navigate('/(client)')} />
+        </View>
+      ) : <>
       <CarteIle infos={Object.fromEntries(Object.keys(PORTS).flatMap((n) => { const es = garde(n); return es.length ? [[n, { nb: es.length, frais: es.some(app.frais) }]] : []; }))}
         choisi={port} onChoisir={setPort} />
 
@@ -62,6 +67,7 @@ export default function Carte() {
           </ScrollView>
         ) : <T gris>{PORTS[port]?.type ?? 'Port'} · {app.e.etals.some((e) => e.port === port) ? 'aucun étal ne correspond au filtre ici.' : 'aucun arrivage publié pour l’instant.'} Touchez un autre repère.</T>}
       </View>
+      </>}
     </SafeAreaView>
   );
 }

@@ -3,10 +3,13 @@ import type { Avis, Etal, Initiation, Produit, Sortie, TypePortion } from '../ty
 // Ports couverts et coordonnées (pour la carte et les distances)
 // Ports et abris de pêche de Martinique, d'après la carte « Le réseau de la pêche martiniquaise »
 // du Comité régional des pêches (ports territoriaux et APIT). Coordonnées approximatives (bourg / débarcadère).
-export type TypePort = 'Port territorial' | 'APIT' | 'Marché' | 'Débarcadère';
+export type TypePort = 'Port territorial' | 'APIT' | 'Marché' | 'Débarcadère' | 'Port';
 // cote : où placer l'étiquette sur la carte (d droite, g gauche, h dessus, b dessous, bg dessous à gauche)
 export type CoteEtiquette = 'd' | 'g' | 'h' | 'b' | 'bg';
-export const PORTS: Record<string, { lat: number; lon: number; type: TypePort; cote: CoteEtiquette }> = {
+// Lancement : toutes les Petites Antilles françaises (décision du porteur). Un port sans « ile » est en Martinique.
+export const ILES = ['Martinique', 'Guadeloupe', 'Saint-Martin', 'Saint-Barthélemy'] as const;
+export type Ile = (typeof ILES)[number];
+export const PORTS: Record<string, { lat: number; lon: number; type: TypePort; cote: CoteEtiquette; ile?: Ile }> = {
   'Grand-Rivière': { lat: 14.872, lon: -61.178, type: 'Port territorial', cote: 'h' },
   'Basse-Pointe': { lat: 14.874, lon: -61.114, type: 'APIT', cote: 'b' },
   'Le Marigot': { lat: 14.818, lon: -61.032, type: 'APIT', cote: 'd' },
@@ -30,7 +33,38 @@ export const PORTS: Record<string, { lat: number; lon: number; type: TypePort; c
   'Le Carbet': { lat: 14.709, lon: -61.181, type: 'APIT', cote: 'g' },
   'Saint-Pierre': { lat: 14.743, lon: -61.176, type: 'APIT', cote: 'd' },
   'Le Prêcheur': { lat: 14.802, lon: -61.224, type: 'APIT', cote: 'd' },
+  // Guadeloupe (principaux ports de pêche, coordonnées approximatives, liste à faire confirmer par le comité des pêches)
+  'Pointe-à-Pitre': { lat: 16.236, lon: -61.535, type: 'Marché', cote: 'd', ile: 'Guadeloupe' },
+  'Le Moule': { lat: 16.333, lon: -61.344, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Saint-François': { lat: 16.252, lon: -61.274, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Sainte-Anne (Guadeloupe)': { lat: 16.226, lon: -61.381, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Port-Louis': { lat: 16.418, lon: -61.533, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Deshaies': { lat: 16.306, lon: -61.794, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Bouillante': { lat: 16.13, lon: -61.77, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Vieux-Fort': { lat: 15.951, lon: -61.705, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Basse-Terre': { lat: 15.996, lon: -61.727, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Les Saintes (Terre-de-Haut)': { lat: 15.866, lon: -61.585, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'Marie-Galante (Grand-Bourg)': { lat: 15.885, lon: -61.316, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  'La Désirade': { lat: 16.316, lon: -61.072, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
+  // Saint-Martin (partie française)
+  'Marigot': { lat: 18.068, lon: -63.085, type: 'Port', cote: 'd', ile: 'Saint-Martin' },
+  'Grand-Case': { lat: 18.103, lon: -63.054, type: 'Port', cote: 'd', ile: 'Saint-Martin' },
+  'Quartier d’Orléans': { lat: 18.055, lon: -63.024, type: 'Port', cote: 'd', ile: 'Saint-Martin' },
+  // Saint-Barthélemy
+  'Gustavia': { lat: 17.897, lon: -62.85, type: 'Port', cote: 'd', ile: 'Saint-Barthélemy' },
+  'Lorient (Saint-Barthélemy)': { lat: 17.903, lon: -62.82, type: 'Port', cote: 'd', ile: 'Saint-Barthélemy' },
 };
+export const ileDe = (port?: string): Ile => (port && PORTS[port]?.ile) || 'Martinique';
+export const portsDe = (ile: Ile) => Object.keys(PORTS).filter((p) => ileDe(p) === ile);
+// port le plus proche d'une position (localisation du téléphone) ; null si on est loin des Antilles (> 80 km)
+export function portLePlusProche(lat: number, lon: number): string | null {
+  let mieux: string | null = null; let d = Infinity;
+  for (const [nom, x] of Object.entries(PORTS)) {
+    const dy = (x.lat - lat) * 111, dx = (x.lon - lon) * 111 * Math.cos((lat * Math.PI) / 180), k = Math.hypot(dx, dy);
+    if (k < d) { d = k; mieux = nom; }
+  }
+  return d <= 80 ? mieux : null;
+}
 
 export const FILTRES = ['Tout', 'Moins d’1 h', 'Thon', 'Vivaneau', 'Dorade', 'Thazard', 'Colas', 'Langouste', 'Lambi'];
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bouton, Chip, Logo, T } from '../src/components/ui';
-import { PORTS } from '../src/data/demo';
+import { ChoixPortChips } from '../src/components/ChoixPortChips';
 import { MODE_DEMO, useApp } from '../src/store';
 import { couleurs as c, polices as f } from '../src/theme';
 
@@ -61,9 +61,7 @@ export default function InscriptionPecheur() {
         <Champ libelle="Votre prénom (affiché aux clients)" valeur={prenom} onChange={setPrenom} exemple="Ex. Jean-Marc" />
         <View style={{ gap: 8 }}>
           <T gras>Votre port ou marché</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {Object.keys(PORTS).map((p) => <Chip key={p} titre={p} actif={port === p} onPress={() => setPort(p)} />)}
-          </View>
+          <ChoixPortChips valeur={port} onChoisir={setPort} />
         </View>
         <Champ libelle="Nom de votre bateau" valeur={bateau} onChange={setBateau} exemple="Ex. Yole Bèl Lanmè" />
         <Champ libelle="Immatriculation du bateau" valeur={immat} onChange={(v) => setImmat(v.toUpperCase())} exemple="Ex. FF 890414" />

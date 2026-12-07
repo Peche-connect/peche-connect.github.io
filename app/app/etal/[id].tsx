@@ -8,7 +8,7 @@ import { euro, heure, kg } from '../../src/format';
 import { mentionsObligatoires } from '../../src/data/especes';
 import { coupesPossibles, disponible, offre, sousTotal } from '../../src/formats';
 import { AvisEnBref, ListeAvis } from '../../src/components/Avis';
-import { coteDePeche } from '../../src/data/demo';
+import { coteDePeche, ileDe } from '../../src/data/demo';
 import { ZONE_CAPTURE } from '../../src/data/especes';
 import { partagerAutre, partagerWhatsApp } from '../../src/partage';
 import { AfficheEtal } from '../../src/components/AfficheEtal';
@@ -70,7 +70,7 @@ export default function EtalEcran() {
           // Pour les restaurants et commerces : d'où vient le poisson, la facture, le froid
           <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.ligne, gap: 6 }}>
             <T tresGras>Pour les professionnels</T>
-            <T><T gras>Zone de pêche :</T> {coteDePeche(e.port)} de la Martinique · {ZONE_CAPTURE}</T>
+            <T><T gras>Zone de pêche :</T> {ileDe(e.port) === 'Martinique' ? coteDePeche(e.port) + ' de la Martinique' : ileDe(e.port)} · {ZONE_CAPTURE}</T>
             <T><T gras>Facture</T> à chaque achat (PDF), au nom du pêcheur et de Pêche Connect</T>
             <T><T gras>Chaîne du froid :</T> le pêcheur s’engage à garder le poisson sous glace jusqu’au retrait</T>
           </View>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bouton, Chip, Logo, T } from '../src/components/ui';
-import { PORTS } from '../src/data/demo';
+import { ChoixPortChips } from '../src/components/ChoixPortChips';
 import { MODE_DEMO, useApp } from '../src/store';
 import { couleurs as c, polices as f } from '../src/theme';
 import { siretValide } from '../src/siret';
@@ -47,7 +47,7 @@ export default function InscriptionPro() {
         </View>
         <View style={{ gap: 8 }}>
           <T gras>Commune de l’établissement</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{Object.keys(PORTS).map((p) => <Chip key={p} titre={p} actif={commune === p} onPress={() => setCommune(p)} />)}</View>
+          <ChoixPortChips valeur={commune} onChoisir={setCommune} />
         </View>
         <Champ libelle="Adresse de livraison (facultatif)" valeur={adresse} onChange={setAdresse} exemple="Ex. 12 rue Schoelcher, Le Robert" />
         <Bouton titre="Créer mon compte pro" desactive={!complet}
