@@ -32,6 +32,12 @@ service firebase.storage {
       allow write: if false;
     }
 
+    // PDF des notes de vente : même principe
+    match /notes-vente/{fichier} {
+      allow read: if request.auth != null && (resource.metadata.proId == request.auth.uid || resource.metadata.pecheurId == request.auth.uid);
+      allow write: if false;
+    }
+
     match /{autre=**} {
       allow read, write: if false;
     }

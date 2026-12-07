@@ -202,7 +202,7 @@ export async function chargerEtals(avecAdresse: string[] = []): Promise<Etal[]> 
   return [...etals].map(([id, e]) => versEtal(id, e, prives.get(id)));
 }
 
-type DocBon = { code: string; etalId: string; clientId: string | null; clientPrenom: string; pro: InfosPro | null; livraison: { adresse: string; frais: number } | null; lignes: (Omit<LignePanier, 'produitId'> & { produitId: string | null })[]; creneau: string; statut: string; montantBloque: number; montantPaye: number | null; creeLe: Timestamp | null; facture?: string | null; avis?: number | null; origine?: Bon['origine']; rembourse?: number };
+type DocBon = { code: string; etalId: string; clientId: string | null; clientPrenom: string; pro: InfosPro | null; livraison: { adresse: string; frais: number } | null; lignes: (Omit<LignePanier, 'produitId'> & { produitId: string | null })[]; creneau: string; statut: string; montantBloque: number; montantPaye: number | null; creeLe: Timestamp | null; facture?: string | null; noteVente?: string | null; avis?: number | null; origine?: Bon['origine']; rembourse?: number };
 export async function chargerBons(moi: string): Promise<Bon[]> {
   const c = await droits();
   const qs = [query(collection(db(), 'bons'), where('clientId', '==', moi))];
@@ -217,7 +217,7 @@ export async function chargerBons(moi: string): Promise<Bon[]> {
       lignes: b.lignes.map((l) => ({ ...l, produitId: l.produitId ?? 'commande' })), creneau: b.creneau, montantBloque: Number(b.montantBloque),
       montantPaye: b.montantPaye == null ? undefined : Number(b.montantPaye),
       statut: b.statut === 'retire' || b.statut === 'rembourse' ? 'retire' : b.statut === 'annule' ? 'annule' : b.statut === 'en_attente_paiement' ? 'a_payer' : 'reserve',
-      creeLe: minutesMartinique(b.creeLe), date: b.creeLe?.toDate().toISOString(), facture: b.facture ?? undefined, avis: b.avis ?? undefined, origine: b.origine, rembourse: b.rembourse || undefined,
+      creeLe: minutesMartinique(b.creeLe), date: b.creeLe?.toDate().toISOString(), facture: b.facture ?? undefined, noteVente: b.noteVente ?? undefined, avis: b.avis ?? undefined, origine: b.origine, rembourse: b.rembourse || undefined,
     }));
 }
 
@@ -337,6 +337,7 @@ export async function envoyerAudio(conv: string, _auteur: 'client' | 'pecheur', 
 export const lienAudio = (chemin: string) => fichierPrive('messages-audio/' + chemin, 'Message vocal indisponible.');
 // Facture PDF d'un pro (privée : l'acheteur et le vendeur seulement)
 export const lienFacture = (numero: string) => fichierPrive('factures/' + numero + '.pdf', 'Facture pas encore disponible : réessayez dans quelques minutes.');
+export const lienNoteVente = (numero: string) => fichierPrive('notes-vente/' + numero + '.pdf', 'Note de vente pas encore disponible : réessayez dans quelques minutes.');
 async function fichierPrive(chemin: string, siAbsent: string) {
   init();
   const r = ref(_st, chemin);
@@ -453,14 +454,16 @@ export type AvisEquipe = { code: string; etalId: string; prenom: string; note: n
 export type Ecart = { code: string; paiement: string; stripe: string; base: string; probleme: string; corrige?: boolean };
 export type ControleEquipe = { jour: string; ok: boolean; anomalies: number; verifies: number; ecarts: Ecart[]; erreurs: string[] };
 export type AvoirEquipe = { id: string; facture: string; bon: string; montant: number; motif: string };
-export const equipeTableau = () => fonction<{ dossiers: Dossier[]; signalements: SignalementEquipe[]; factures: FactureEquipe[]; avis: AvisEquipe[]; controle: ControleEquipe | null; avoirs: AvoirEquipe[] }>('equipeTableau', {});
+export type NoteVenteEquipe = { numero: string; bon: string; venduLe: string; aTransmettreAvant: string; acheteur: string; vendeur: string; totalKg: number };
+export const equipeTableau = () => fonction<{ dossiers: Dossier[]; signalements: SignalementEquipe[]; factures: FactureEquipe[]; avis: AvisEquipe[]; controle: ControleEquipe | null; avoirs: AvoirEquipe[]; notesVente: NoteVenteEquipe[] }>('equipeTableau', {});
 export const equipeControler = () => fonction<{ jour: string; ok: boolean; anomalies: number; rapprochement: { verifies: number; ecarts: Ecart[] }; integrite: { erreurs: string[] } }>('equipeControler', {});
 export const equipeRembourser = (code: string, motif: string, montant?: number) => fonction<{ montant: number; total: boolean }>('equipeRembourser', { code, motif, ...(montant ? { montant } : {}) });
 export const equipeDac7 = (annee: number) => fonction<{ nom: string; csv: string; vendeurs: number }>('equipeDac7', { annee });
 export const equipeRetirerAvis = (code: string) => fonction<{ ok: boolean }>('equipeRetirerAvis', { code });
 export const equipeDossier = (etalId: string, decision: 'verifier' | 'refuser' | 'suspendre', motif = '') => fonction<{ statut: string }>('equipeDossier', { etalId, decision, motif });
 export const equipeSignalement = (id: string, decision: 'classer' | 'suspendre') => fonction<{ ok: boolean }>('equipeSignalement', { id, decision });
-export const equipeFacture = (numero: string) => fonction<{ nom: string; pdf: string }>('equipeFacture', { numero });
+export const equipeFacture = (numero: string) => fonction<{ nom: string; pdf: string }>('equipeFacture', { numero }); // facture (FA-…) ou note de vente (NV-…)
+export const equipeNoteTransmise = (numero: string) => fonction<{ ok: boolean }>('equipeNoteTransmise', { numero });
 
 // ───────── Avis ─────────
 export const laisserAvis = (code: string, note: number, commentaire: string) => fonction<{ ok: boolean }>('laisserAvis', { code, note, commentaire });

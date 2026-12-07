@@ -105,9 +105,9 @@ describe('Réservation et paiement', () => {
     assert.equal(b.statut, 'en_attente_paiement'); assert.equal(b.montantBloque, 27.3);
     assert.equal((await lire('etals/' + etalId)).produits[0].dispoKg, 8.5);
   });
-  test('quantité plafonnée pour un particulier', async () => {
+  test('pas de limite de kilos pour un particulier : seul le stock compte', async () => {
     const produit = (await lire('etals/' + etalId)).produits[0];
-    await assert.rejects(appeler('autre', 'creerReservation', { etalId, lignes: [{ produitId: produit.id, kg: 8.5, preparation: 'Entier' }, { produitId: produit.id, kg: 8, preparation: 'Entier' }], creneau: 'Avant 10 h' }), /Plus assez|Au plus 10 kg/);
+    await assert.rejects(appeler('autre', 'creerReservation', { etalId, lignes: [{ produitId: produit.id, kg: 8.5, preparation: 'Entier' }, { produitId: produit.id, kg: 8, preparation: 'Entier' }], creneau: 'Avant 10 h' }), /Plus assez/);
   });
   test('impossible de réserver plus que le stock', async () => {
     const produit = (await lire('etals/' + etalId)).produits[0];
@@ -221,13 +221,13 @@ describe('Messagerie', () => {
 describe('Besoins des professionnels', () => {
   test('un pêcheur accepte le besoin d’un pro : commande à régler', async () => {
     await compte('pro');
-    await appeler('pro', 'choisirRole', { role: 'pro', prenom: 'Arlette', pro: { raison: 'Chez Tante Arlette', type: 'Restaurant', siret: '123 456 789 00015', commune: 'Le Robert' } });
+    await appeler('pro', 'choisirRole', { role: 'pro', prenom: 'Arlette', pro: { raison: 'Chez Tante Arlette', type: 'Restaurant', siret: '123 456 789 00015', commune: 'Le Robert', numeroAcheteur: '972-pa-0123' } });
     assert.equal((await lire('pros/' + comptes.pro.uid)).siretVerifie, true, 'SIRET confirmé par le répertoire des entreprises');
     assert.equal((await lire('pros/' + comptes.pro.uid)).siretNom, 'CHEZ TANTE ARLETTE');
     await compte('pro'); // relire le rôle « pro »
     await assert.rejects(appeler('pro', 'posterDemande', { espece: 'Thon 0696', kg: 15, prixMaxKg: 13, pour: 'Demain' }), /Espèce inconnue/);
-    // précommande d'un particulier : au plus 30 kg, au plus 14 jours à l'avance, jamais de livraison
-    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 50, prixMaxKg: 13, pour: 'Demain' }), /Quantité/);
+    // précommande d'un particulier : pas de limite de kilos (seulement le plafond technique), au plus 14 jours à l'avance, jamais de livraison
+    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 5000, prixMaxKg: 13, pour: 'Demain' }), /Quantité/);
     await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 3, prixMaxKg: 13, pour: '2099-01-01' }), /Jour invalide/);
     const pc = await appeler('client', 'posterDemande', { espece: 'Vivaneau', kg: 3, prixMaxKg: 18, pour: 'Demain', livraison: true });
     const dpc = await lire('demandes/' + pc.id);
@@ -263,9 +263,17 @@ describe('Besoins des professionnels', () => {
     assert.equal(f.totalTtc, 190.7); assert.equal(f.poisson.ttc, 189.8); assert.equal(f.services.ttc, 0.9);
     assert.equal(f.acheteur.siret, '12345678900015'); assert.equal(f.vendeur.immatriculation, 'MQ 123456');
     assert.equal(f.pdf, true, 'PDF archivé');
+    // note de vente du premier acheteur : numérotée, figée, à transmettre sous 24 h, PDF archivé
+    const nv = (await lire('bons/' + code2)).noteVente;
+    assert.match(nv, new RegExp('^NV-' + new Date().getFullYear() + '-000001$'));
+    const note = await lire('notesVente/' + nv);
+    assert.equal(note.acheteur.numeroAcheteur, '972-PA-0123', 'numéro d’enregistrement d’acheteur');
+    assert.equal(note.vendeur.immatriculation, 'MQ 123456'); assert.equal(note.lignes[0].fao, 'YFT'); assert.equal(note.totalKg, 14.6);
+    assert.equal(new Date(note.aTransmettreAvant) - new Date(note.venduLe), 24 * 3600_000, 'à transmettre sous 24 h');
+    assert.equal(note.transmise, false); assert.equal(note.pdf, true, 'PDF archivé');
     const suivi = await db.collection('bons/' + code2 + '/historique').orderBy('n').get();
-    assert.deepEqual(suivi.docs.map((d) => d.data().etape), ['commande_creee', 'payee', 'retiree', 'facture_emise']);
-    assert.deepEqual(suivi.docs.map((d) => d.data().par), ['pecheur', 'stripe', 'pecheur', 'systeme']);
+    assert.deepEqual(suivi.docs.map((d) => d.data().etape), ['commande_creee', 'payee', 'retiree', 'facture_emise', 'note_vente_emise']);
+    assert.deepEqual(suivi.docs.map((d) => d.data().par), ['pecheur', 'stripe', 'pecheur', 'systeme', 'systeme']);
     assert.equal((await verifierSuivi(code2)).valide, true);
   });
   test('une étape modifiée après coup se voit (chaîne d’empreintes)', async () => {
@@ -282,6 +290,9 @@ describe('Besoins des professionnels', () => {
     const { emettreFacture } = require('../functions/lib/factures.js');
     assert.equal(await emettreFacture(code2), null);
     assert.equal((await db.collection('factures').get()).size, 1);
+    const { emettreNoteVente } = require('../functions/lib/notesVente.js');
+    assert.equal(await emettreNoteVente(code2), null, 'note de vente jamais émise deux fois');
+    assert.equal((await db.collection('notesVente').get()).size, 1);
   });
 });
 
@@ -493,7 +504,7 @@ describe('Protections contre les abus', () => {
   });
   test('SIRET : chiffres faux ou établissement fermé refusés, inconnu mis en attente', async () => {
     await compte('pro2');
-    const pro = (siret) => ({ role: 'pro', prenom: 'Lucie', pro: { raison: 'Le Comptoir', type: 'Restaurant', siret, commune: 'Le Robert' } });
+    const pro = (siret) => ({ role: 'pro', prenom: 'Lucie', pro: { raison: 'Le Comptoir', type: 'Restaurant', siret, commune: 'Le Robert', numeroAcheteur: 'MQ-0042' } });
     await assert.rejects(appeler('pro2', 'choisirRole', pro('12345678900012')), /n’existe pas/);
     await assert.rejects(appeler('pro2', 'choisirRole', pro('98765432100015')), /fermé/);
     await appeler('pro2', 'choisirRole', pro('55500011100024'));
@@ -560,6 +571,17 @@ describe('Espace équipe', () => {
     assert.ok(t.factures.length >= 1);
     const f = await appeler('equipe', 'equipeFacture', { numero: t.factures[0].numero });
     assert.equal(Buffer.from(f.pdf, 'base64').subarray(0, 4).toString(), '%PDF');
+  });
+  test('notes de vente : listées à transmettre, PDF téléchargeable, puis marquées transmises', async () => {
+    const t = await appeler('equipe', 'equipeTableau', {});
+    assert.ok(t.notesVente.length >= 1);
+    const n = t.notesVente[0].numero;
+    const f = await appeler('equipe', 'equipeFacture', { numero: n });
+    assert.equal(Buffer.from(f.pdf, 'base64').subarray(0, 4).toString(), '%PDF');
+    await assert.rejects(appeler('pro', 'equipeNoteTransmise', { numero: n }));
+    await appeler('equipe', 'equipeNoteTransmise', { numero: n });
+    assert.equal((await lire('notesVente/' + n)).transmise, true);
+    assert.ok(!(await appeler('equipe', 'equipeTableau', {})).notesVente.some((x) => x.numero === n));
   });
 });
 

@@ -46,6 +46,7 @@ before(async () => {
     await setDoc(doc(db, 'avis/R-100'), { etalId: ETAL, prenom: 'Sophie', note: 5, commentaire: 'Très frais' });
     await setDoc(doc(db, 'bons/R-100/historique/0001'), { n: 1, etape: 'reservee', par: 'client', uid: 'clientB' });
     await setDoc(doc(db, 'factures/FA-2026-000001'), { numero: 'FA-2026-000001', proId: 'proD', pecheurId: 'pecheurA', totalTtc: 190.7 });
+    await setDoc(doc(db, 'notesVente/NV-2026-000001'), { numero: 'NV-2026-000001', proId: 'proD', pecheurId: 'pecheurA', transmise: false });
   });
 });
 after(async () => { await env?.cleanup(); });
@@ -141,6 +142,12 @@ describe('Suivi des commandes et factures', () => {
   test('le pêcheur vendeur aussi', () => assertSucceeds(getDoc(doc(qui(...PECHEUR), 'factures/FA-2026-000001'))));
   test('un client ne lit pas la facture d’un autre', () => assertFails(getDoc(doc(qui(...CLIENT_B), 'factures/FA-2026-000001'))));
   test('une facture ne se modifie pas', () => assertFails(updateDoc(doc(qui(...PRO), 'factures/FA-2026-000001'), { totalTtc: 1 })));
+  test('note de vente : lue par le pro et le pêcheur, pas par un autre, jamais modifiée', async () => {
+    await assertSucceeds(getDoc(doc(qui(...PRO), 'notesVente/NV-2026-000001')));
+    await assertSucceeds(getDoc(doc(qui(...PECHEUR), 'notesVente/NV-2026-000001')));
+    await assertFails(getDoc(doc(qui(...CLIENT_B), 'notesVente/NV-2026-000001')));
+    await assertFails(updateDoc(doc(qui(...PRO), 'notesVente/NV-2026-000001'), { transmise: true }));
+  });
   test('une facture ne se crée pas depuis l’appli', () => assertFails(setDoc(doc(qui(...PRO), 'factures/FA-2026-000002'), { proId: 'proD', pecheurId: 'pecheurA' })));
   test('PDF de facture : lu par le pro, pas par un autre, jamais écrit depuis l’appli', async () => {
     await env.withSecurityRulesDisabled((c) => uploadBytes(ref(c.storage(), 'factures/FA-2026-000001.pdf'), new Uint8Array([37, 80, 68, 70]), { contentType: 'application/pdf', customMetadata: { proId: 'proD', pecheurId: 'pecheurA' } }));

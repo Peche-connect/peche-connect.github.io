@@ -107,6 +107,14 @@ export default function BonEcran() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T tresGras>Total TTC</T><T tresGras>{euro(t.ttc)}</T></View>
               {retire && b.facture ? <Bouton clair titre="Télécharger la facture (PDF)" style={{ marginTop: 6, height: 46 }} onPress={() => app.ouvrirFacture(b.facture!)} /> : null}
               <T gris petit>{retire ? 'Aussi dans « Mon compte ».' : 'Facture définitive au poids réel.'}</T>
+              {retire ? (
+                // achat d'un pro = premier acheteur : note de vente créée à la pesée, transmise sous 24 h
+                <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.ligne, gap: 6 }}>
+                  <T tresGras>{'Note de vente ' + (b.noteVente ?? '(en préparation)')}</T>
+                  <T gris petit>Transmise sous 24 h.</T>
+                  {b.noteVente ? <Bouton clair titre="Voir la note de vente (PDF)" style={{ height: 46 }} onPress={() => app.ouvrirNoteVente(b.noteVente!)} /> : null}
+                </View>
+              ) : null}
             </View>
           );
         })() : null}

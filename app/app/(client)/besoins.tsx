@@ -31,7 +31,7 @@ export default function Precommande() {
     </SafeAreaView>
   );
   const pas = pro ? 1 : 0.5;
-  const maxKg = pro ? 1000 : 30;
+  const maxKg = 1000; // pas de limite de kilos pour les particuliers (choix du porteur, 07/12/2026) : seulement un plafond technique
   const livraisonPossible = !!pro && quantite >= LIVRAISON_MIN_KG;
   const mes = app.mesDemandes();
   const jours = Array.from({ length: JOURS_PROPOSES }, (_, i) => jourIso(i));

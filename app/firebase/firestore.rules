@@ -85,6 +85,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Notes de vente (pro = premier acheteur) : même principe que les factures
+    match /notesVente/{numero} {
+      allow read: if connecte() && (resource.data.proId == moi() || resource.data.pecheurId == moi());
+      allow write: if false;
+    }
+
     // Messagerie : seulement les deux participants
     match /conversations/{conv} {
       allow read: if connecte() && moi() in resource.data.participants;

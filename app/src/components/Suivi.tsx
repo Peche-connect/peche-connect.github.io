@@ -18,6 +18,7 @@ function libelle(s: EtapeSuivi) {
     case 'retiree': return 'Pesée et retirée' + (typeof d.debite === 'number' ? ' · ' + euro(d.debite) + ' débités' : '');
     case 'annulee': return 'Annulée' + (d.raison ? ' · ' + String(d.raison) : '');
     case 'facture_emise': return 'Facture ' + String(d.numero ?? '') + ' émise';
+    case 'note_vente_emise': return 'Note de vente ' + String(d.numero ?? '') + ' émise';
   }
 }
 const quand = (ms: number) => new Date(ms).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Martinique' });

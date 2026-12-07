@@ -55,7 +55,7 @@ export type Panier = { etalId: string; lignes: LignePanier[] } | null;
 
 export type StatutBon = 'a_payer' | 'reserve' | 'retire' | 'annule'; // « a_payer » : commande de pro acceptée, pas encore réglée
 
-export type InfosPro = { raison: string; type: 'Restaurant' | 'Poissonnerie' | 'Revendeur' | 'Traiteur'; siret: string; commune: string; adresse?: string };
+export type InfosPro = { raison: string; type: 'Restaurant' | 'Poissonnerie' | 'Revendeur' | 'Traiteur'; siret: string; commune: string; adresse?: string; numeroAcheteur?: string }; // numeroAcheteur : enregistrement de premier acheteur (notes de vente)
 
 // Livraison par un chauffeur Pêche Connect, réservée aux grosses quantités des pros
 export type Livraison = { adresse: string; frais: number };
@@ -78,6 +78,7 @@ export type Bon = {
   creeLe: number;
   date?: string; // date de création (mode réel), pour le relevé mensuel
   facture?: string; // numéro de facture (pros), ex. FA-2026-000001
+  noteVente?: string; // note de vente du premier acheteur (pros), ex. NV-2026-000001
   avis?: number; // note donnée par le client après le retrait (1 à 5)
   origine?: 'panier' | 'demande' | 'sortie'; // sortie = réservé avant le retour du pêcheur
   rembourse?: number; // montant remboursé par l'équipe après une réclamation
@@ -92,7 +93,7 @@ export type Precommande = { id: string; etalId: string; clientPrenom: string; es
 export type Avis = { code: string; prenom: string; note: number; commentaire: string; le: string; achatLe?: string };
 
 // Une étape du suivi d'un bon (réservée, payée, retirée…), écrite par le serveur
-export type EtapeSuivi = { etape: 'reservee' | 'commande_creee' | 'payee' | 'paiement_refuse' | 'retiree' | 'annulee' | 'facture_emise'; par: string; quand: number; details: Record<string, unknown> };
+export type EtapeSuivi = { etape: 'reservee' | 'commande_creee' | 'payee' | 'paiement_refuse' | 'retiree' | 'annulee' | 'facture_emise' | 'note_vente_emise'; par: string; quand: number; details: Record<string, unknown> };
 
 export type Message = {
   id: string;

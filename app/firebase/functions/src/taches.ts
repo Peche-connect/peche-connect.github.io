@@ -7,6 +7,7 @@ import { clotureAbsence } from './annulations';
 import { annulerBon } from './reservations';
 import { champsSiret, verifierSiret } from './sirene';
 import { archiverPdf, emettreFacture } from './factures';
+import { archiverNoteVente, emettreNoteVente } from './notesVente';
 
 export async function lancerTaches(maintenant = Date.now()) {
   const bilan = { positions: 0, abandons: 0, rappels: 0, sirets: 0, factures: 0 };
@@ -61,6 +62,11 @@ export async function lancerTaches(maintenant = Date.now()) {
   // 5. factures des pros pas encore émises ou PDF pas encore archivé (erreur passagère) : nouvel essai
   const sansFacture = await db.collection('bons').where('statut', '==', 'retire').where('facture', '==', null).limit(20).get();
   for (const b of sansFacture.docs) if (b.data().pro && (await emettreFacture(b.id).catch(() => null))) bilan.factures++;
+  // notes de vente des pros (premiers acheteurs) pas encore émises ou PDF pas encore archivé
+  const sansNote = await db.collection('bons').where('statut', '==', 'retire').where('noteVente', '==', null).limit(20).get();
+  for (const b of sansNote.docs) if (b.data().pro) await emettreNoteVente(b.id).catch(() => null);
+  const notesSansPdf = await db.collection('notesVente').where('pdf', '==', false).limit(20).get();
+  for (const f of notesSansPdf.docs) await archiverNoteVente(f.id).catch(() => null);
   const sansPdf = await db.collection('factures').where('pdf', '==', false).limit(20).get();
   for (const f of sansPdf.docs) await archiverPdf(f.id).catch(() => null);
   // 6. messages Stripe mémorisés (anti-doublon) : gardés 30 jours

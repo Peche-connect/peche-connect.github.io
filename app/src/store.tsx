@@ -585,7 +585,16 @@ function useMagasin() {
       if (b.statut !== 'a_payer') s.push({ etape: 'payee', par: 'stripe', quand: t(b.creeLe + 1), details: {} });
       if (b.statut === 'retire') s.push({ etape: 'retiree', par: 'pecheur', quand: t(b.creeLe + 60), details: { debite: b.montantPaye } });
       if (b.facture) s.push({ etape: 'facture_emise', par: 'systeme', quand: t(b.creeLe + 60), details: { numero: b.facture } });
+      if (b.noteVente) s.push({ etape: 'note_vente_emise', par: 'systeme', quand: t(b.creeLe + 60), details: { numero: b.noteVente } });
       return s;
+    },
+    // Ouvre la note de vente PDF d'un achat de pro (fichier privé)
+    async ouvrirNoteVente(numero: string) {
+      if (MODE_DEMO) { erreur(new Error('Démo : la note de vente PDF est créée par le serveur, une fois l’appli branchée.')); return; }
+      try {
+        const lien = await B.lienNoteVente(numero);
+        if (Platform.OS === 'web') window.open(lien, '_blank'); else await (await import('react-native')).Linking.openURL(lien);
+      } catch (err) { erreur(err); }
     },
     // Ouvre la facture PDF d'un pro (fichier privé)
     async ouvrirFacture(numero: string) {
@@ -698,7 +707,7 @@ function useMagasin() {
         const b = x.bons.find((y) => y.code === code)!;
         b.lignes.forEach((l, i) => { if (l.format === 'lot') l.nombre = poids[i]; else l.kg = poids[i]; });
         b.montantPaye = montantPaye(b.lignes, b.livraison?.frais ?? 0);
-        b.statut = 'retire'; if (b.pro) b.facture = 'FA-DEMO-' + code.replace('R-', '').padStart(6, '0'); return x;
+        b.statut = 'retire'; if (b.pro) { b.facture = 'FA-DEMO-' + code.replace('R-', '').padStart(6, '0'); b.noteVente = 'NV-DEMO-' + code.replace('R-', '').padStart(6, '0'); } return x;
       });
       return true;
     },

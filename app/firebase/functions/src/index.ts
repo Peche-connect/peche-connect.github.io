@@ -11,5 +11,5 @@ export { equipeRembourser, controle, equipeControler, equipeDac7, sante, mesVent
 export { annulerParClient, annulerParPecheur, clientAbsent } from './annulations';
 export { annoncerSortie, precommander, annulerPrecommande, annulerSortie } from './sorties';
 export { laisserAvis, equipeRetirerAvis } from './avis';
-export { equipeAcces, equipeTableau, equipeDossier, equipeSignalement, equipeFacture } from './equipe';
+export { equipeAcces, equipeTableau, equipeDossier, equipeSignalement, equipeFacture, equipeNoteTransmise } from './equipe';
 export { coupeCircuit } from './coupeCircuit';

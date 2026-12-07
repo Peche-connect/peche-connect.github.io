@@ -4,13 +4,15 @@ import { onCall } from 'firebase-functions/v2/https';
 import { alerte, APPCHECK, APPEL, centimes, connecte, db, erreur, FieldValue, journal, limiter, QR_SECRET, reglages, site, stripe, STRIPE_SECRET_KEY, Timestamp } from './commun';
 import { ajouterEtape, type Auteur } from './historique';
 import { emettreFacture } from './factures';
+import { emettreNoteVente } from './notesVente';
 import { notifier } from './notifier';
 import { CODE_BON, codeRetrait, creneaux, especeConnue, masquerNumeros, montantBloque, montantsPesee, nomPropre, normaliser, preuveValide, signerBon } from './regles';
 
 import { cumulerVente } from './paiements';
 import { appliquerPesee, prendre, rendre, rienRemis, type Demande, type LigneBon, type Produit } from './formats';
 export type { LigneBon };
-export const KG_MAX_PARTICULIER = 10, KG_MAX_PRO = 100;
+// pas de limite de kilos pour les particuliers (choix du porteur, 07/12/2026) : seulement un plafond technique, le stock limite déjà
+export const KG_MAX_PARTICULIER = 1000, KG_MAX_PRO = 1000;
 const INTROUVABLE = 'Bon introuvable.'; // même réponse si le bon n'existe pas ou n'est pas à vous
 
 export function codeBon(v: unknown) {
@@ -105,10 +107,10 @@ export const creerReservation = onCall({ ...APPEL, consumeAppCheckToken: APPCHEC
     t.update(etalRef, { produits });
     t.set(db.doc('bons/' + c), {
       code: c, origine: 'panier', etalId: d.etalId, pecheurId: etal.pecheurId, clientId: uid, clientPrenom: nomPropre(profil.data()?.prenom, 1, 40) ?? 'Client',
-      pro: infosPro ? { raison: infosPro.raison, type: infosPro.type, siret: infosPro.siret, commune: infosPro.commune } : null,
+      pro: infosPro ? { raison: infosPro.raison, type: infosPro.type, siret: infosPro.siret, commune: infosPro.commune, numeroAcheteur: infosPro.numeroAcheteur ?? null } : null,
       livraison, chauffeurId: null, lignes, creneau: livraison ? 'Livraison ' + creneau.toLowerCase() : creneau,
       statut: 'en_attente_paiement', montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0), montantPaye: null, commission: null,
-      creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null,
+      creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null, noteVente: null,
       ...ajouterEtape(t, c, undefined, 'reservee', { uid, role: infosPro ? 'pro' : 'client' }, { kg: Math.round(totalKg * 10) / 10, montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0), creneau: livraison ? 'Livraison ' + creneau.toLowerCase() : creneau }),
     });
     return c;
@@ -239,6 +241,7 @@ export const validerPesee = onCall({ ...APPEL, consumeAppCheckToken: APPCHECK, s
       ...ajouterEtape(t, code, x, 'retiree', pecheur, { poids: pesees.map((l) => (l.format === 'lot' ? { espece: l.espece, lots: l.nombre ?? 0 } : { espece: l.espece, kg: l.kg })), debite: m.total, preuve: String(d.preuve ?? '').length === 6 ? 'code de retrait' : 'QR' }) });    cumulerVente(t, b.etalId, m.total, m.plateforme); // cumul annuel du vendeur (déclaration DAC7)
   });
   if (b.pro) await emettreFacture(code).catch(() => null); // sinon refaite par les tâches automatiques
+  if (b.pro) await emettreNoteVente(code).catch(() => null); // note de vente du premier acheteur (idem)
   await db.doc('bonsSecrets/' + code).update({ nonce: FieldValue.delete() }); // l'ancien QR ne vaut plus rien
   await conv.set(fermer, { merge: true });
   await journal(uid, 'pesée', { code, total: m.total, plateforme: m.plateforme });
@@ -286,7 +289,7 @@ export const posterDemande = onCall(APPEL, async (req) => {
     if (!profil) throw erreur('failed-precondition', 'Terminez votre inscription avant de précommander.');
     if (profil.role === 'pecheur') throw erreur('permission-denied', 'Réservé aux clients et aux professionnels.');
     auteur = { proRaison: String(profil.prenom ?? 'Client').slice(0, 40), proType: 'Particulier', proCommune: String(profil.commune ?? '').slice(0, 60), particulier: true };
-    maxKg = 30; maxOuvertes = 5;
+    maxOuvertes = 5; // pas de limite de kilos pour les particuliers (choix du porteur, 07/12/2026)
   }
   const d = (req.data ?? {}) as { espece?: string; kg?: number; prixMaxKg?: number; pour?: string; note?: string; livraison?: boolean };
   const espece = especeConnue(d.espece);
@@ -335,10 +338,10 @@ export const accepterDemande = onCall(APPEL, async (req) => {
     const code = await prochainCode(t);
     t.set(db.doc('bons/' + code), {
       code, origine: 'demande', etalId: uid, pecheurId: uid, clientId: d.proId, clientPrenom: pro ? pro.raison : String(profil?.prenom ?? d.proRaison),
-      pro: pro ? { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune } : null, livraison, chauffeurId: null, lignes,
+      pro: pro ? { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune, numeroAcheteur: pro.numeroAcheteur ?? null } : null, livraison, chauffeurId: null, lignes,
       creneau: creneauDe(String(d.pour)), statut: 'en_attente_paiement',
       montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0), montantPaye: null, commission: null,
-      creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null,
+      creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null, noteVente: null,
       ...ajouterEtape(t, code, undefined, 'commande_creee', { uid, role: 'pecheur' }, { besoin: id, kg: d.kg, montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0) }),
     });
     t.update(dRef, { statut: 'acceptee', etalId: uid, bonCode: code });

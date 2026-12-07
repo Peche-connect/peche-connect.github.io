@@ -23,6 +23,7 @@ const DEMO: Tableau = {
   avis: [{ code: 'R-9', etalId: 'jm', prenom: 'Kévin', note: 1, commentaire: 'Nul !!! appelez-moi au •• •• •• •• ••', le: new Date().toISOString() }],
   controle: { jour: new Date().toISOString().slice(0, 10), ok: true, anomalies: 0, verifies: 42, ecarts: [], erreurs: [] },
   avoirs: [],
+  notesVente: [{ numero: 'NV-2026-000001', bon: 'R-31', venduLe: new Date().toISOString(), aTransmettreAvant: new Date(Date.now() + 20 * 3600_000).toISOString(), acheteur: 'Le Comptoir du Port', vendeur: 'Jean-Marc', totalKg: 12.4 }],
   factures: [{ numero: 'FA-2026-000001', bon: 'R-31', emiseLe: new Date().toISOString(), acheteur: 'Le Comptoir du Port', vendeur: 'Jean-Marc', totalTtc: 182.4 }],
 };
 const MOTIFS = ['Numéro de marin introuvable', 'Immatriculation ne correspond pas', 'Pièce illisible : à renvoyer', 'Pas pêcheur professionnel'];
@@ -144,6 +145,23 @@ export default function Equipe() {
               <Pressable accessibilityRole="button" disabled={occupe} onPress={() => agir(() => B.equipeRetirerAvis(a.code), (x) => ({ ...x, avis: x.avis.filter((y) => y.code !== a.code) }), 'Avis retiré.')}><T gras style={{ color: c.alerte }}>Retirer</T></Pressable>
             </View>
           )) : <T gris>Aucun avis.</T>}
+
+          <T tresGras style={{ fontSize: 18, marginTop: 10 }}>Notes de vente à transmettre</T>
+          {(t.notesVente ?? []).length ? (t.notesVente ?? []).map((n) => {
+            const retard = new Date(n.aTransmettreAvant).getTime() < Date.now();
+            return (
+              <View key={n.numero} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.ligne }}>
+                <Pressable onPress={() => facture(n.numero)} accessibilityRole="button" style={{ flex: 1 }}>
+                  <T tresGras>{n.numero}</T>
+                  <T gris petit>{n.acheteur} · pêcheur {n.vendeur} · {String(n.totalKg).replace('.', ',')} kg</T>
+                  <T gras petit style={{ color: retard ? c.alerte : c.texte }}>{retard ? 'En retard · ' : 'Avant le '}{jour(n.aTransmettreAvant)}</T>
+                </Pressable>
+                <Pressable accessibilityRole="button" disabled={occupe} onPress={() => agir(() => B.equipeNoteTransmise(n.numero), (x) => ({ ...x, notesVente: x.notesVente.filter((y) => y.numero !== n.numero) }), 'Note de vente marquée transmise.')}>
+                  <T gras style={{ color: c.marine }}>Transmise</T>
+                </Pressable>
+              </View>
+            );
+          }) : <T gris>Rien à transmettre.</T>}
 
           <T tresGras style={{ fontSize: 18, marginTop: 10 }}>Dernières factures</T>
           {t.factures.length ? t.factures.map((x) => (

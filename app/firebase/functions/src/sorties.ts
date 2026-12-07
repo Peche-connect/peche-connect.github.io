@@ -165,9 +165,9 @@ export async function convertirPrecommandes(etalId: string) {
       t.update(etalRef, { produits });
       t.set(db.doc('bons/' + code), {
         code, origine: 'sortie', etalId, pecheurId: etal.pecheurId, clientId: pc.clientId, clientPrenom: pc.clientPrenom,
-        pro: pro ? { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune } : null,
+        pro: pro ? { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune, numeroAcheteur: pro.numeroAcheteur ?? null } : null,
         livraison: null, chauffeurId: null, lignes, creneau: liste[0], statut: 'en_attente_paiement', montantBloque: bloque, montantPaye: null, commission: null,
-        creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null,
+        creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null, noteVente: null,
         ...ajouterEtape(t, code, undefined, 'reservee', { uid: null, role: 'systeme' }, { kg, montantBloque: bloque, creneau: liste[0], precommande: p.id }),
       });
       t.update(p.ref, { statut: 'convertie', bonCode: code, kgServi: kg });
