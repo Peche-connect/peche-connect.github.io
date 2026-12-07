@@ -6,6 +6,7 @@ import { useApp } from '../store';
 import { couleurs as c } from '../theme';
 import type { Etal } from '../types';
 import { AfficheEtal } from './AfficheEtal';
+import { IcLivraison } from './icones';
 import { Pastille, Prix, T, s } from './ui';
 
 export function CarteEtal({ etal: e, large, largeur }: { etal: Etal; large?: boolean; largeur?: number }) {
@@ -37,6 +38,7 @@ export function CarteEtal({ etal: e, large, largeur }: { etal: Etal; large?: boo
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {mp !== null ? <Prix texte={'dès ' + euro(mp) + '/kg'} /> : null}
         <T gris petit>{app.km(e)} km</T>
+        {e.livraison ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLabel="Livraison possible"><IcLivraison taille={16} couleur={c.texte} epais={1.8} /><T gras petit>Livraison</T></View> : null}
       </View>
     </Pressable>
   );

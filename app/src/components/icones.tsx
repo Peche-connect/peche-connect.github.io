@@ -20,3 +20,4 @@ export const IcMicroCoupe = (p: P) => <Svg {...base(p)}><Rect x={9} y={3} width=
 export const IcHautParleur = (p: P) => <Svg {...base(p)}><Path d="M4 9h4l5-4v14l-5-4H4z" /><Path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></Svg>;
 export const IcCasque = (p: P) => <Svg {...base(p)}><Path d="M4 15v-3a8 8 0 0 1 16 0v3" /><Rect x={3} y={14} width={4} height={6} rx={1.5} /><Rect x={17} y={14} width={4} height={6} rx={1.5} /></Svg>;
 export const IcRaccrocher = (p: P) => <Svg {...base(p)}><Path d="M3 14.5c5-5 13-5 18 0l-2.5 2.5-3.5-1.5v-2.5a10 10 0 0 0-6 0v2.5L5.5 17z" /></Svg>;
+export const IcLivraison = (p: P) => <Svg {...base(p)}><Path d="M2 6h11v10H2zM13 10h4l4 4v2h-8" /><Circle cx={6} cy={18} r={2} /><Circle cx={17} cy={18} r={2} /></Svg>;

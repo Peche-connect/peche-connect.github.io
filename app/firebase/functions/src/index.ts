@@ -1,7 +1,7 @@
 // Pêche Connect · fonctions serveur (Firebase Cloud Functions, région Paris)
 export { choisirRole, comptePaiement, compte, enregistrerJeton, etalModifie } from './comptes';
 export { creerReservation, payerBon, monQr, verifierBon, validerPesee, posterDemande, accepterDemande } from './reservations';
-export { publierArrivage } from './arrivages';
+export { publierArrivage, reglerLivraison } from './arrivages';
 export { stripeWebhook } from './stripeWebhook';
 export { envoyerMessage, messageCree, signaler } from './messages';
 export { jetonAppel } from './appels';

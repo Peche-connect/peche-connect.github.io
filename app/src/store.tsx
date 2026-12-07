@@ -9,7 +9,7 @@ import { compterEssai, lireFile, mettreEnFile, nouvelId, perime, retirerDeFile }
 import { cleLigne, disponible, libelleLigne, montantBloque, montantPaye, nomBarquette, nomLot, normaliserProduit, sousTotal, stockKg } from './formats';
 import { versDataUrl, type Enregistrement } from './audio';
 import * as B from './services/backend';
-import type { Avis, Bon, DemandeInitiation, Initiation, Conversation, EspeceSortie, Precommande, Sortie, Demande, Etal, EtapeSuivi, InfosPro, LignePanier, Message, Panier, Produit, Role, Session } from './types';
+import type { Avis, Bon, DemandeInitiation, Initiation, Conversation, EspeceSortie, Precommande, Sortie, Demande, Etal, EtapeSuivi, InfosPro, LignePanier, Livraison, LivraisonEtal, Message, Panier, Produit, Role, Session } from './types';
 
 // Mode démo : tout est stocké sur le téléphone, aucun paiement réel.
 // Mode réel : dès que les clés Firebase EXPO_PUBLIC_FIREBASE_* sont renseignées (fichier .env, voir
@@ -30,6 +30,7 @@ type Etat = {
   panier: Panier;
   creneau: string | null;
   livraison: boolean;
+  adresseLivraison: string;        // adresse saisie dans le panier (livraison par le pêcheur)
   bons: Bon[];
   convs: Record<string, Conversation>;
   prochainCode: number;
@@ -68,6 +69,7 @@ const etatInitial = (): Etat => ({
   panier: null,
   creneau: null,
   livraison: false,
+  adresseLivraison: '',
   bons: MODE_DEMO ? [
     { code: 'R-25', etalId: 'jm', client: 'Sophie L.', lignes: [{ produitId: 'jm1', espece: 'Thon jaune', kg: 1.5, prixKg: 14, preparation: 'En tranches', supplementKg: 2 }], creneau: 'Avant 10 h', statut: 'reserve', montantBloque: 27.3, creeLe: 0 },
     { code: 'R-26', etalId: 'jm', client: 'Marc D.', lignes: [{ produitId: 'jm2', espece: 'Dorade coryphène', kg: 2, prixKg: 13, preparation: 'En filets', supplementKg: 3 }], creneau: '10 h – 12 h', statut: 'reserve', montantBloque: 36.1, creeLe: 0 },
@@ -386,6 +388,13 @@ function useMagasin() {
     viderPanier() { maj((x) => ({ ...x, panier: null })); },
     choisirCreneau(c: string) { maj((x) => ({ ...x, creneau: c })); },
     choisirLivraison(v: boolean) { maj((x) => ({ ...x, livraison: v })); },
+    choisirAdresseLivraison(v: string) { maj((x) => ({ ...x, adresseLivraison: v })); },
+    // Pêcheur : livre ou non, où, à quelle heure (facultatif), surcoût (sans commission)
+    async reglerLivraison(etalId: string, l: LivraisonEtal | null): Promise<boolean> {
+      if (!MODE_DEMO) { try { await B.reglerLivraison(l); } catch (err) { erreur(err); return false; } }
+      maj((x) => { const e = x.etals.find((t) => t.id === etalId); if (e) e.livraison = l ?? undefined; return x; });
+      return true;
+    },
 
     // ───────── Réservation : empreinte bancaire Stripe en mode réel ─────────
     async reserver(): Promise<string | null> {
@@ -394,7 +403,7 @@ function useMagasin() {
         const et = x0.etals.find((t) => t.id === x0.panier!.etalId); if (!et) return null;
         const creneau = x0.creneau && creneauxDe(et).includes(x0.creneau) ? x0.creneau : creneauxDe(et)[Math.min(1, creneauxDe(et).length - 1)];
         try {
-          const code = await B.reserver(et.id, x0.panier.lignes, creneau, x0.livraison);
+          const code = await B.reserver(et.id, x0.panier.lignes, creneau, x0.livraison, x0.adresseLivraison);
           maj((x) => ({ ...x, panier: null, livraison: false }));
           await recharger();
           return code;
@@ -414,8 +423,11 @@ function useMagasin() {
         });
         const creneau = x.creneau && creneauxDe(et).includes(x.creneau) ? x.creneau : creneauxDe(et)[Math.min(1, creneauxDe(et).length - 1)];
         const totalKg = lignes.reduce((t, l) => t + l.kg, 0);
-        const livraison = x.session?.pro && x.livraison && totalKg >= LIVRAISON_MIN_KG ? { adresse: x.session.pro.adresse || x.session.pro.raison + ', ' + x.session.pro.commune, frais: FRAIS_LIVRAISON } : undefined;
-        x.bons.push({ code, etalId: et.id, client: 'Vous', pro: x.session?.pro, livraison, lignes, creneau: livraison ? 'Livraison ' + creneau.toLowerCase() : creneau, statut: 'reserve', montantBloque: montantBloque(lignes, livraison?.frais ?? 0), creeLe: x.horloge });
+        const adressePro = x.session?.pro ? x.session.pro.adresse || x.session.pro.raison + ', ' + x.session.pro.commune : '';
+        const livraison: Livraison | undefined = x.livraison && et.livraison
+          ? { adresse: x.adresseLivraison.trim() || adressePro, frais: et.livraison.frais, par: 'pecheur', zone: et.livraison.zone, heure: et.livraison.heure }
+          : x.session?.pro && x.livraison && totalKg >= LIVRAISON_MIN_KG ? { adresse: adressePro, frais: FRAIS_LIVRAISON, par: 'chauffeur' } : undefined;
+        x.bons.push({ code, etalId: et.id, client: 'Vous', pro: x.session?.pro, livraison, lignes, creneau: livraison ? 'Livraison ' + (livraison.heure ?? creneau).toLowerCase() : creneau, statut: 'reserve', montantBloque: montantBloque(lignes, livraison?.frais ?? 0), creeLe: x.horloge });
         x.livraison = false;
         const id = et.id + '|Vous';
         x.convs[id] = x.convs[id] ?? { id, etalId: et.id, client: 'Vous', bon: code, messages: [], luClient: true, luPecheur: false };

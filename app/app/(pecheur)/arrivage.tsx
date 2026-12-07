@@ -12,6 +12,7 @@ import { partagerAutre, partagerImage, partagerWhatsApp } from '../../src/partag
 import { CHOIX_ARRIVAGE, disponible, NOMS_FORMATS, produitParDefaut, stockKg } from '../../src/formats';
 import type { Format, Produit, TypePortion } from '../../src/types';
 import { useApp } from '../../src/store';
+import { ReglageLivraison } from '../../src/components/ReglageLivraison';
 import { couleurs as c } from '../../src/theme';
 
 type L = Omit<Produit, 'id'>;
@@ -88,6 +89,7 @@ export default function Arrivage() {
             {photo ? <Image source={{ uri: photo.uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0.35 }} resizeMode="cover" /> : null}
             <IcPhoto /><T gras>{photo ? 'Photo ajoutée ✓' : 'Photo de la pêche'}</T>
           </Pressable>
+          <ReglageLivraison etal={e} />
         </View>
         {info ? <T gras style={{ color: c.marine, marginBottom: 4 }}>{info}</T> : null}
         {lignes.map((l, i) => (

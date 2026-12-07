@@ -93,9 +93,11 @@ const lt = (id: string, espece: string, quantite: number, unite: 'pièces' | 'kg
 export const ETALS_DEMO: Etal[] = [
   { id: 'jm', pecheur: 'Jean-Marc', port: 'Le Robert', note: 4.8, avis: 32, bateau: 'Yole Bèl Lanmè · DCP', debarque: 7 * 60 + 10, limiteRetrait: 12 * 60 + 30,
     lieu: 'Ponton du front de mer, Le Robert', precision: 'yole Bèl Lanmè, à droite de la cale',
+    livraison: { zone: 'Le Robert, Le Lamentin', heure: 'Vers 11 h', frais: 5 },
     produits: [p('jm1', 'Thon jaune', 14, 22, [['En tranches', 0], ['En darnes', 1], ['En filets', 4]]), pc('jm2', 'Dorade coryphène', 13, [3.2, 4, 4.8], [['Entière', 0], ['Écaillé et vidé', 1]]), bq('jm4', 'Dorade coryphène', 19, 'Filets', 0.5, 6), p('jm3', 'Balaou', 10, 4, [['Vendu entier', 0]])] },
   { id: 'sy', pecheur: 'Sylvio', port: 'Le François', note: 4.7, avis: 18, bateau: 'Yole Ti Kaz · côtière', debarque: 7 * 60 + 35, limiteRetrait: 12 * 60,
     lieu: 'Marché du François', precision: 'premier étal à gauche en entrant',
+    livraison: { zone: 'Le François', frais: 0 },
     produits: [pc('sy1', 'Vivaneau', 18, [1.2, 1.5, 1.8, 2.2], [['Entier', 0], ['Écaillé et vidé', 1]]), p('sy4', 'Vivaneau', 18, 3, [['En filets', 4]]), p('sy2', 'Colas', 15, 8, [['Entier', 0], ['Écaillé et vidé', 1]]), p('sy3', 'Chatrou', 16, 5, [['Entier', 0], ['Nettoyé', 2]])] },
   { id: 'sp', pecheur: 'Didier', port: 'Saint-Pierre', note: 4.9, avis: 36, bateau: 'Yole Montagne Pelée · DCP', debarque: 7 * 60 + 30, limiteRetrait: 12 * 60,
     lieu: 'Débarcadère de Saint-Pierre', precision: 'sous le carbet bleu, face à la mer',

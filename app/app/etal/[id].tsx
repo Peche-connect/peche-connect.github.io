@@ -12,6 +12,7 @@ import { coteDePeche, ileDe } from '../../src/data/demo';
 import { ZONE_CAPTURE } from '../../src/data/especes';
 import { partagerAutre } from '../../src/partage';
 import { AfficheEtal } from '../../src/components/AfficheEtal';
+import { IcLivraison } from '../../src/components/icones';
 import { Apparition, MonteDuBas, Rebond } from '../../src/components/Mouvement';
 import { useGrille } from '../../src/ecran';
 import { useApp } from '../../src/store';
@@ -55,6 +56,12 @@ export default function EtalEcran() {
         <View style={{ padding: 16, gap: 8 }}>
           {e.photo ? <T tresGras style={{ fontSize: 26 }}>Étal de {e.pecheur}</T> : null}
           <T gris>{e.photo ? e.port + ' · ' : ''}{app.km(e)} km · arrivé à {heure(e.debarque)} · retrait jusqu’à {heure(e.limiteRetrait)}</T>
+          {e.livraison ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <IcLivraison taille={20} couleur={c.texte} epais={1.8} />
+              <T gras style={{ flexShrink: 1 }}>Livraison possible · {[e.livraison.zone, e.livraison.heure?.toLowerCase(), e.livraison.frais ? '+' + euro(e.livraison.frais) : 'offerte'].filter(Boolean).join(' · ')}</T>
+            </View>
+          ) : null}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8, paddingHorizontal: 16, marginBottom: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={suivi ? 'Ne plus suivre ' + e.pecheur : 'Suivre ' + e.pecheur}

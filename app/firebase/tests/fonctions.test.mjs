@@ -166,6 +166,42 @@ describe('Réservation et paiement', () => {
   });
 });
 
+describe('Livraison par le pêcheur (sans commission sur le surcoût)', () => {
+  let cl, qrl;
+  test('seul le pêcheur règle sa livraison ; surcoût limité à 30 €', async () => {
+    await assert.rejects(appeler('client', 'reglerLivraison', { livraison: { zone: 'Le Lamentin', frais: 5 } }), /Réservé aux pêcheurs/);
+    await assert.rejects(appeler('pecheur', 'reglerLivraison', { livraison: { zone: 'Le Lamentin', frais: 100 } }), /Livraison invalide/);
+    const r = await appeler('pecheur', 'reglerLivraison', { livraison: { zone: 'Le Lamentin 0696123456', heure: 'Vers 11 h', frais: 5 } });
+    assert.equal(r.livraison.frais, 5); assert.equal(r.livraison.heure, 'Vers 11 h');
+    assert.doesNotMatch((await lire('etals/' + etalId)).livraison.zone, /0696/, 'numéro masqué');
+  });
+  test('le client coche la livraison : adresse obligatoire, surcoût ajouté', async () => {
+    const produit = (await lire('etals/' + etalId)).produits[0];
+    const lignes = [{ produitId: produit.id, kg: 1, preparation: 'En tranches' }];
+    await assert.rejects(appeler('autre', 'creerReservation', { etalId, lignes, creneau: 'Avant 10 h', livraison: true, adresse: '' }), /adresse de livraison/);
+    const r = await appeler('autre', 'creerReservation', { etalId, lignes, creneau: 'Avant 10 h', livraison: true, adresse: '12 rue Schoelcher, Le Lamentin' });
+    cl = r.code;
+    const b = await lire('bons/' + cl);
+    assert.equal(b.livraison.par, 'pecheur'); assert.equal(b.livraison.frais, 5); assert.equal(b.creneau, 'Livraison vers 11 h');
+    assert.equal(b.montantBloque, 23.5);
+    const sid = (await lire('bonsSecrets/' + cl)).stripeSession;
+    await webhook({ type: 'checkout.session.completed', data: { object: { id: sid, object: 'checkout.session', status: 'complete', amount_total: 2350, payment_intent: 'pi_livr', metadata: { code: cl } } } });
+    assert.equal((await lire('bons/' + cl)).statut, 'reserve');
+  });
+  test('pesée : le surcoût va entièrement au pêcheur', async () => {
+    qrl = await appeler('autre', 'monQr', { code: cl });
+    const r = await appeler('pecheur', 'validerPesee', { code: cl, poids: [1], preuve: qrl.codeRetrait });
+    assert.equal(r.montantPaye, 21.9);
+    const premier = await lire('bons/' + code), b = await lire('bons/' + cl);
+    const pct = (premier.commission - 0.9) / 22.4;
+    assert.ok(Math.abs(b.commission - (16 * pct + 0.9)) < 0.02, 'commission calculée sans le surcoût de livraison');
+  });
+  test('le pêcheur arrête la livraison', async () => {
+    await appeler('pecheur', 'reglerLivraison', { livraison: null });
+    assert.equal((await lire('etals/' + etalId)).livraison, undefined);
+  });
+});
+
 describe('Messagerie', () => {
   const conv = () => etalId + '_' + comptes.client.uid;
   test('un numéro de téléphone tapé est masqué AVANT d’être enregistré', async () => {

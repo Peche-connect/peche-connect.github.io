@@ -43,12 +43,26 @@ export const sousTotal = (lignes: Ligne[]) => lignes.reduce((s, l) => s + valeur
 // Empreinte bloquée à la réservation : lignes pesées + marge, lots au prix fixe, frais de service, livraison
 export const montantBloque = (r: R, lignes: Ligne[], fraisLivraison = 0) =>
   arrondi(arrondi(sousTotal(lignes.filter((l) => l.format !== 'lot')) * (1 + r.margeEmpreinte) + sousTotal(lignes.filter((l) => l.format === 'lot')) + r.fraisService) + fraisLivraison);
-// À la pesée : poids réel + frais ; part de la plateforme = commission + frais de service + livraison
-export function montantsPesee(r: R, lignesPesees: Ligne[], fraisLivraison = 0) {
+// À la pesée : poids réel + frais ; part de la plateforme = commission + frais de service + livraison par chauffeur.
+// Livraison faite par le pêcheur lui-même : son surcoût lui revient en entier (aucune commission dessus).
+export function montantsPesee(r: R, lignesPesees: Ligne[], fraisLivraison = 0, livreParPecheur = false) {
   const st = sousTotal(lignesPesees);
   const total = arrondi(st + r.fraisService + fraisLivraison);
-  const plateforme = arrondi(st * r.commissionPct + r.fraisService + fraisLivraison);
+  const plateforme = arrondi(st * r.commissionPct + r.fraisService + (livreParPecheur ? 0 : fraisLivraison));
   return { total, plateforme, pourLePecheur: arrondi(total - plateforme) };
+}
+
+// Livraison proposée par le pêcheur (facultative) : où, à quelle heure (facultatif), surcoût (0 à 30 €)
+export type LivraisonPecheur = { zone: string; heure: string | null; frais: number };
+export function livraisonPecheurValide(x: unknown): LivraisonPecheur | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  const zone = masquerNumeros(normaliser(o.zone).slice(0, 60)).texte;
+  if (zone.length < 2) return null;
+  const heure = normaliser(o.heure).slice(0, 20);
+  const frais = Math.round(Number(o.frais ?? 0) * 2) / 2;
+  if (!(frais >= 0 && frais <= 30)) return null;
+  return { zone, heure: heure ? masquerNumeros(heure).texte : null, frais };
 }
 
 // ───────── Créneaux de retrait (liste fermée, calculée comme dans l'appli) ─────────

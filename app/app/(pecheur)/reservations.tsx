@@ -69,7 +69,8 @@ export default function Reservations() {
                   <Pastille texte={b.creneau} />
                 </View>
                 <T gris petit>Bon {b.code}</T>
-                {b.pro ? <View style={{ flexDirection: 'row', gap: 6 }}><Pastille texte={'Pro · ' + b.pro.type} fonce />{b.livraison ? <Pastille texte="Livraison par chauffeur" style={{ backgroundColor: c.doux }} /> : null}</View> : null}
+                {b.pro || b.livraison ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{b.pro ? <Pastille texte={'Pro · ' + b.pro.type} fonce /> : null}{b.livraison ? <Pastille texte={b.livraison.par === 'pecheur' ? 'À livrer' : 'Livraison par chauffeur'} style={{ backgroundColor: c.doux }} /> : null}</View> : null}
+                {b.livraison?.par === 'pecheur' ? <T gras>{b.livraison.adresse}</T> : null}
                 {b.lignes.map((l, k) => (
                   <T key={k}>{libelleLigne(l)}{preparationLigne(l) ? <T tresGras>{' · ' + preparationLigne(l)}</T> : null}</T>
                 ))}

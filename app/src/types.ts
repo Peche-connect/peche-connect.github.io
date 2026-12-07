@@ -38,7 +38,11 @@ export type Etal = {
   // Adresse exacte : visible seulement après paiement (règle anti-contournement)
   lieu?: string;
   precision?: string;
+  livraison?: LivraisonEtal; // le pêcheur livre lui-même (facultatif)
 };
+
+// Livraison proposée par le pêcheur : zone, heure facultative, surcoût (sans commission Pêche Connect)
+export type LivraisonEtal = { zone: string; heure?: string; frais: number };
 
 export type LignePanier = {
   engin?: string; // engin de pêche (copié du produit, pour le bon et la facture)
@@ -57,8 +61,8 @@ export type StatutBon = 'a_payer' | 'reserve' | 'retire' | 'annule'; // « a_pay
 
 export type InfosPro = { raison: string; type: 'Restaurant' | 'Poissonnerie' | 'Revendeur' | 'Traiteur'; siret: string; commune: string; adresse?: string; numeroAcheteur?: string }; // numeroAcheteur : enregistrement de premier acheteur (notes de vente)
 
-// Livraison par un chauffeur Pêche Connect, réservée aux grosses quantités des pros
-export type Livraison = { adresse: string; frais: number };
+// Livraison : par le pêcheur (« pecheur ») ou par un chauffeur Pêche Connect pour les pros
+export type Livraison = { adresse: string; frais: number; par?: 'pecheur' | 'chauffeur'; zone?: string; heure?: string };
 
 // Demande d'achat publiée par un professionnel ; un pêcheur peut y répondre
 // pro absent = précommande d'un particulier ; pour = « Aujourd’hui », « Demain » ou une date AAAA-MM-JJ

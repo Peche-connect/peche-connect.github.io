@@ -6,7 +6,7 @@ import { ajouterEtape, type Auteur } from './historique';
 import { emettreFacture } from './factures';
 import { emettreNoteVente } from './notesVente';
 import { notifier } from './notifier';
-import { CODE_BON, codeRetrait, creneaux, especeConnue, masquerNumeros, montantBloque, montantsPesee, nomPropre, normaliser, preuveValide, signerBon } from './regles';
+import { CODE_BON, codeRetrait, creneaux, especeConnue, livraisonPecheurValide, masquerNumeros, montantBloque, montantsPesee, nomPropre, normaliser, preuveValide, signerBon } from './regles';
 
 import { cumulerVente } from './paiements';
 import { appliquerPesee, prendre, rendre, rienRemis, type Demande, type LigneBon, type Produit } from './formats';
@@ -74,7 +74,7 @@ export const creerReservation = onCall({ ...APPEL, consumeAppCheckToken: APPCHEC
   const uid = connecte(req);
   if (req.auth?.token.email_verified !== true) throw erreur('failed-precondition', 'Confirmez votre adresse e-mail avant de réserver.');
   await limiter(uid, 'reservation', 10);
-  const d = (req.data ?? {}) as { etalId: string; lignes: Demande[]; creneau: string; livraison?: boolean };
+  const d = (req.data ?? {}) as { etalId: string; lignes: Demande[]; creneau: string; livraison?: boolean; adresse?: string };
   if (typeof d.etalId !== 'string' || !/^[A-Za-z0-9]{1,40}$/.test(d.etalId) || !Array.isArray(d.lignes) || !d.lignes.length || d.lignes.length > 20) throw erreur('invalid-argument', 'Panier invalide.');
   const compteStripe = (await db.doc('comptesStripe/' + d.etalId).get()).data()?.compte as string | undefined;
   if (!compteStripe) throw erreur('failed-precondition', 'Ce pêcheur ne peut pas encore recevoir de paiement.');
@@ -99,19 +99,28 @@ export const creerReservation = onCall({ ...APPEL, consumeAppCheckToken: APPCHEC
     const totalKg = lignes.reduce((s, l) => s + l.kg, 0);
     const infosPro = pro.data();
     if (totalKg > (infosPro ? KG_MAX_PRO : KG_MAX_PARTICULIER)) throw erreur('invalid-argument', 'Au plus ' + (infosPro ? KG_MAX_PRO : KG_MAX_PARTICULIER) + ' kg par réservation.');
-    const livraison = d.livraison === true && infosPro && totalKg >= r.livraisonMinKg
-      ? { adresse: infosPro.adresse || infosPro.raison + ', ' + infosPro.commune, frais: r.fraisLivraison } : null;
+    // livraison : par le pêcheur s'il la propose (tout client, son surcoût), sinon par chauffeur pour les gros achats des pros
+    const lp = livraisonPecheurValide(etal.livraison);
+    let livraison: { adresse: string; frais: number; par: 'pecheur' | 'chauffeur'; zone?: string; heure?: string | null } | null = null;
+    if (d.livraison === true && lp) {
+      const adresse = masquerNumeros(normaliser(d.adresse).slice(0, 200)).texte || (infosPro ? infosPro.adresse || infosPro.raison + ', ' + infosPro.commune : '');
+      if (adresse.length < 5) throw erreur('invalid-argument', 'Indiquez l’adresse de livraison.');
+      livraison = { adresse, frais: lp.frais, par: 'pecheur', zone: lp.zone, heure: lp.heure };
+    } else if (d.livraison === true && infosPro && totalKg >= r.livraisonMinKg) {
+      livraison = { adresse: infosPro.adresse || infosPro.raison + ', ' + infosPro.commune, frais: r.fraisLivraison, par: 'chauffeur' };
+    }
     const liste = creneaux(Number(etal.limiteRetrait ?? 720));
-    const creneau = liste.includes(d.creneau) ? d.creneau : liste[0]; // liste fermée : pas de texte libre
+    const choisi = liste.includes(d.creneau) ? d.creneau : liste[0]; // liste fermée : pas de texte libre
+    const creneau = livraison ? 'Livraison ' + (livraison.heure || choisi).toLowerCase() : choisi;
     const c = await prochainCode(t);
     t.update(etalRef, { produits });
     t.set(db.doc('bons/' + c), {
       code: c, origine: 'panier', etalId: d.etalId, pecheurId: etal.pecheurId, clientId: uid, clientPrenom: nomPropre(profil.data()?.prenom, 1, 40) ?? 'Client',
       pro: infosPro ? { raison: infosPro.raison, type: infosPro.type, siret: infosPro.siret, commune: infosPro.commune, numeroAcheteur: infosPro.numeroAcheteur ?? null } : null,
-      livraison, chauffeurId: null, lignes, creneau: livraison ? 'Livraison ' + creneau.toLowerCase() : creneau,
+      livraison, chauffeurId: null, lignes, creneau,
       statut: 'en_attente_paiement', montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0), montantPaye: null, commission: null,
       creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null, noteVente: null,
-      ...ajouterEtape(t, c, undefined, 'reservee', { uid, role: infosPro ? 'pro' : 'client' }, { kg: Math.round(totalKg * 10) / 10, montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0), creneau: livraison ? 'Livraison ' + creneau.toLowerCase() : creneau }),
+      ...ajouterEtape(t, c, undefined, 'reservee', { uid, role: infosPro ? 'pro' : 'client' }, { kg: Math.round(totalKg * 10) / 10, montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0), creneau }),
     });
     return c;
   });
@@ -220,7 +229,7 @@ export const validerPesee = onCall({ ...APPEL, consumeAppCheckToken: APPCHECK, s
   }
   await controlerPreuve(uid, code, d.preuve);
   const r = await reglages();
-  const m = montantsPesee(r, pesees, Number(b.livraison?.frais ?? 0));
+  const m = montantsPesee(r, pesees, Number(b.livraison?.frais ?? 0), b.livraison?.par === 'pecheur');
   if (m.total > b.montantBloque + 0.001) throw erreur('failed-precondition', 'Au-delà du montant bloqué : retirez un peu de poisson ou faites une nouvelle réservation pour le supplément.');
   // verrou : une seule pesée à la fois pour ce bon
   await db.runTransaction(async (t) => {

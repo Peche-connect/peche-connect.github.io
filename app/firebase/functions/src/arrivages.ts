@@ -6,8 +6,24 @@ import { APPEL, connecte, db, erreur, FieldValue, limiter, pourMoi } from './com
 import { notifier } from './notifier';
 import { convertirPrecommandes } from './sorties';
 import { cleProduit, produitValide, type Produit } from './formats';
-import { especeConnue, fermetureActive, FERMETURES_CONNUES, type Fermeture } from './regles';
+import { especeConnue, fermetureActive, FERMETURES_CONNUES, livraisonPecheurValide, type Fermeture } from './regles';
 
+
+// Livraison faite par le pêcheur, s'il le souhaite : où, heure (facultative), surcoût. null = il ne livre pas.
+// Le surcoût lui revient en entier : Pêche Connect ne prend pas de commission dessus (voir montantsPesee).
+export const reglerLivraison = onCall(APPEL, async (req) => {
+  const uid = connecte(req);
+  await limiter(uid, 'livraison', 20);
+  const etalRef = db.doc('etals/' + uid);
+  const e = (await etalRef.get()).data();
+  if (!e || e.pecheurId !== uid) throw erreur('permission-denied', 'Réservé aux pêcheurs.');
+  const brut = (req.data as { livraison?: unknown })?.livraison;
+  if (brut === null || brut === undefined) { await etalRef.update({ livraison: FieldValue.delete() }); return { livraison: null }; }
+  const l = livraisonPecheurValide(brut);
+  if (!l) throw erreur('invalid-argument', 'Livraison invalide : indiquez où vous livrez, et un surcoût de 0 à 30 €.');
+  await etalRef.update({ livraison: l });
+  return { livraison: l };
+});
 
 export const publierArrivage = onCall(APPEL, async (req) => {
   const uid = connecte(req);

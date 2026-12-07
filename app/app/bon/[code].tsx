@@ -122,8 +122,8 @@ export default function BonEcran() {
           <View style={{ flexDirection: 'row', gap: 12, padding: 16 }}>
             <IcCarte />
             <View style={{ flex: 1, gap: 2 }}>
-              <T tresGras style={{ fontSize: 16 }}>Livraison par chauffeur</T>
-              <T gris>{b.livraison.adresse} · {b.creneau.toLowerCase()} · frais {euro(b.livraison.frais)}</T>
+              <T tresGras style={{ fontSize: 16 }}>{b.livraison.par === 'pecheur' ? 'Livré par ' + e.pecheur : 'Livraison par chauffeur'}</T>
+              <T gris>{b.livraison.adresse} · {b.creneau.toLowerCase()} · {b.livraison.frais ? 'frais ' + euro(b.livraison.frais) : 'offerte'}</T>
             </View>
           </View>
         ) : (
@@ -144,7 +144,7 @@ export default function BonEcran() {
         ) : null}
         <EtapesRetrait enCours={retire ? 4 : 1} etapes={b.livraison ? [
           { titre: 'Réservé' },
-          { titre: 'Le chauffeur récupère votre commande' },
+          { titre: b.livraison.par === 'pecheur' ? e.pecheur + ' prépare votre commande' : 'Le chauffeur récupère votre commande' },
           { titre: 'Pesée et livraison', detail: b.creneau },
           { titre: 'Seul le poids réel est débité' },
         ] : [
