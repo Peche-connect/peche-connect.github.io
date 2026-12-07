@@ -3,6 +3,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ouvrirPageSite } from '../src/components/Vitrine';
 import { BoutonApple } from '../src/components/BoutonApple';
 import { LiensLegaux } from '../src/components/LiensLegaux';
 import { Bouton, Logo, T } from '../src/components/ui';
@@ -198,6 +199,9 @@ export default function Connexion() {
                 <T tresGras style={{ color: c.marine }}>{retour ? 'Revenir sans me connecter' : 'Voir les étals sans compte'}</T>
               </Pressable>
             ) : null}
+            <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} style={{ alignSelf: 'center', padding: 8 }}>
+              <T tresGras style={{ color: c.marine, textDecorationLine: 'underline' }}>Découvrir le projet Pêche Connect</T>
+            </Pressable>
             <T gris petit style={{ textAlign: 'center' }}>En continuant, vous acceptez les conditions générales et la politique de confidentialité.</T>
             <LiensLegaux centre />
           </>

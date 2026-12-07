@@ -81,8 +81,8 @@ export default function Accueil() {
                 </Apparition>
               ) : null}
               <Apparition delai={1100} decalage={6} style={{ alignSelf: 'flex-start' }}>
-                <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} hitSlop={8}>
-                  <T tresGras style={{ color: '#fff', fontSize: 13.5, textDecorationLine: 'underline' }}>Découvrir le projet ›</T>
+                <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} hitSlop={8} style={{ backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, marginTop: 2 }}>
+                  <T tresGras style={{ color: c.marine, fontSize: 13.5 }}>Découvrir le projet ›</T>
                 </Pressable>
               </Apparition>
             </View>

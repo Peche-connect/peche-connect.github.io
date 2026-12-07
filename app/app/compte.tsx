@@ -1,3 +1,4 @@
+import { ouvrirPageSite } from '../src/components/Vitrine';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
@@ -85,6 +86,10 @@ export default function Compte() {
             <T gris petit>Vérifier les pêcheurs, traiter les signalements, retrouver les factures.</T>
           </Pressable>
         ) : null}
+        <Pressable onPress={() => ouvrirPageSite('/lancement')} accessibilityRole="link" style={{ borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 14 }}>
+          <T tresGras>Découvrir le projet Pêche Connect ›</T>
+          <T gris petit>Comment ça marche pour les clients, les pêcheurs et les restaurants.</T>
+        </Pressable>
         <Bouton titre="Me déconnecter" onPress={async () => { await app.deconnecter(); router.replace('/(client)'); }} />
         {MODE_DEMO ? <Bouton clair titre="Recommencer la démo (tout effacer)" onPress={() => { app.reinitialiser(); router.replace('/connexion'); }} /> : null}
 
