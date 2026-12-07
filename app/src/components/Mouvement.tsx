@@ -97,3 +97,20 @@ export function MonteDuBas({ visible, children, style }: { visible: boolean; chi
     </Animated.View>
   );
 }
+
+// Onde qui s'élargit en boucle autour d'un point (ports où le poisson vient d'arriver, sur la carte)
+export function Onde({ taille, couleur = '#12355b', style }: { taille: number; couleur?: string; style?: ViewStyle }) {
+  const calme = useCalme();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (calme) return;
+    const b = Animated.loop(Animated.timing(v, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: natif }));
+    b.start();
+    return () => b.stop();
+  }, [calme]);
+  if (calme) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: taille, height: taille, borderRadius: taille / 2, backgroundColor: couleur,
+      opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] }) }] }, style]} />
+  );
+}

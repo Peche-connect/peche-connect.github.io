@@ -3,6 +3,7 @@ import { Image, LayoutChangeEvent, PanResponder, Pressable, StyleSheet, View } f
 import { PORTS } from '../data/demo';
 import { couleurs as c, polices as f } from '../theme';
 import { T } from './ui';
+import { Onde } from './Mouvement';
 
 // Carte maison de la Martinique (silhouette tirée du trait de côte OpenStreetMap, © contributeurs OSM).
 // Repère du fond : image de 1055 × 1280 unités (fichier en double résolution), même projection que l'ancienne carte.
@@ -85,6 +86,7 @@ export function CarteIle({ infos, choisi, onChoisir }: { infos: Record<string, I
           : { left: x - largeur / 2, top: y + ecart };
         return (
           <View key={nom} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+            {info?.frais ? <Onde taille={r} style={{ left: x - r / 2, top: y - r / 2 }} /> : null}
             <Pressable accessibilityLabel={nom + (info ? ', ' + info.nb + ' étal' + (info.nb > 1 ? 's' : '') : ', aucun arrivage')} onPress={() => onChoisir(nom)} hitSlop={10}
               style={[st.point, { left: x - r / 2, top: y - r / 2, width: r, height: r, borderRadius: r / 2 }, nom === choisi && st.pointChoisi]} />
             {info ? (
