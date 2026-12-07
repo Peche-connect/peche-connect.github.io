@@ -203,6 +203,15 @@ export default function Arrivage() {
             </Pressable>
           );
         })()}
+        {(() => {
+          const ini = app.monInitiation(); const n = app.demandesInitiationEtal(e.id).filter((d) => d.statut === 'envoyee').length;
+          return (
+            <Pressable onPress={() => router.push('/mon-initiation')} accessibilityRole="button" style={{ borderWidth: 1, borderColor: n ? c.marine : c.ligne, borderRadius: 12, padding: 12, gap: 2 }}>
+              <T tresGras>{ini ? 'Votre initiation' + (n ? ' · ' + n + ' demande' + (n > 1 ? 's' : '') : ini.actif ? ' · en ligne' : ' · en pause') + ' ›' : 'Faire découvrir votre métier ? Proposez une initiation ›'}</T>
+              <T gris petit>{ini ? ini.titre : 'Si vous le souhaitez : une sortie découverte, à vos dates et à votre prix.'}</T>
+            </Pressable>
+          );
+        })()}
         <View style={{ backgroundColor: c.doux, borderRadius: 12, padding: 12, gap: 4 }}>
           <T gris>Vos prix et quantités d’hier sont déjà remplis.</T>
           <T gris petit>Une même espèce peut être vendue de deux façons : par exemple des dorades entières à la pièce et des filets en barquettes.</T>

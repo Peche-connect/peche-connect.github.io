@@ -89,6 +89,7 @@ export function PiedDePage() {
         {colonne('Pêche Connect', [
           ['Comment ça marche', () => ouvrirPageSite('/lancement')],
           ['Devenir pêcheur partenaire', () => router.push('/pecheurs')],
+          ['Initiation à la pêche', () => router.push('/initiations')],
           ['Restaurants et poissonneries', () => ouvrirPageSite('/lancement#t-restos')],
           ['Être prévenu du lancement', () => ouvrirPageSite('/lancement#inscription')],
         ])}

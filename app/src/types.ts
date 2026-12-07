@@ -105,3 +105,15 @@ export type Message = {
 export type Conversation = { id: string; uuid?: string; etalId: string; client: string; bon: string; messages: Message[]; luClient: boolean; luPecheur: boolean };
 
 export type Session = { telephone: string; email?: string; role: Role; prenom: string; pro?: InfosPro; etalId?: string; statutPecheur?: 'en_attente' | 'verifie' | 'refuse' | 'suspendu'; motifStatut?: string; stripePret?: boolean } | null;
+
+// Initiation à la pêche professionnelle (pescatourisme) : proposée librement par un pêcheur
+export type Initiation = {
+  id: string; etalId: string; pecheur: string; port: string; bateau: string;
+  titre: string; description: string; duree: string; quand: string; // ex. « 3 h », « le samedi matin, départ 5 h 30 »
+  places: number; prixPersonne: number; ageMin: number;
+  actif: boolean; // le pêcheur la partage (visible) ou la met en pause
+};
+export type DemandeInitiation = {
+  id: string; initiationId: string; etalId: string; client: string; personnes: number; message?: string;
+  statut: 'envoyee' | 'acceptee' | 'refusee'; creeLe: number; mienne: boolean;
+};

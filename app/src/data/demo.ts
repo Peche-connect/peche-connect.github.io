@@ -1,4 +1,4 @@
-import type { Avis, Etal, Produit, Sortie, TypePortion } from '../types';
+import type { Avis, Etal, Initiation, Produit, Sortie, TypePortion } from '../types';
 
 // Ports couverts et coordonnées (pour la carte et les distances)
 // Ports et abris de pêche de Martinique, d'après la carte « Le réseau de la pêche martiniquaise »
@@ -113,3 +113,16 @@ export const sortiesDemo = (): Sortie[] => {
       especes: [{ espece: 'Thazard', prixKg: 15, kgMax: 20 }, { espece: 'Balaou', prixKg: 9, kgMax: 10 }] },
   ];
 };
+
+// Initiations à la pêche professionnelle (exemples fictifs pour la démo)
+export const INITIATIONS_DEMO: Initiation[] = [
+  { id: 'ini-jm', etalId: 'jm', pecheur: 'Jean-Marc', port: 'Le Robert', bateau: 'Yole Bèl Lanmè · DCP',
+    titre: 'Lever des casiers au petit matin', description: 'On part avant le lever du soleil relever les casiers dans la baie du Robert. Je vous montre comment on les appâte, comment on trie la pêche et ce qu’on remet à l’eau. Retour au ponton pour la vente.',
+    duree: '3 h', quand: 'Le samedi, départ 5 h 30', places: 3, prixPersonne: 60, ageMin: 12, actif: true },
+  { id: 'ini-sp', etalId: 'sp', pecheur: 'Didier', port: 'Saint-Pierre', bateau: 'Yole Montagne Pelée · DCP',
+    titre: 'Pêche au large sur DCP', description: 'Une journée de pêche à la traîne autour d’un DCP, au large de Saint-Pierre : thon, dorade coryphène, thazard. Pour ceux qui ont le pied marin.',
+    duree: '6 h', quand: 'En semaine selon la météo, départ 5 h', places: 2, prixPersonne: 120, ageMin: 16, actif: true },
+  { id: 'ini-fa', etalId: 'fa', pecheur: 'Fabrice', port: 'Grand-Rivière', bateau: 'Yole Nord Atlantique · DCP',
+    titre: 'Découverte de la pêche côtière', description: 'Une sortie courte le long de la côte nord : filets, lignes de fond et explications sur les règles (espèces protégées, périodes de fermeture du lambi et de la langouste).',
+    duree: '2 h 30', quand: 'Le dimanche matin', places: 4, prixPersonne: 45, ageMin: 8, actif: true },
+];

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BanniereInstaller } from '../../src/components/BanniereInstaller';
+import { CarteInitiation } from '../../src/components/Initiation';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
 import { Apparition, Bulle, MotsQuiMontent } from '../../src/components/Mouvement';
@@ -40,6 +41,7 @@ export default function Accueil() {
   // sur l'accueil, la grande liste ne répète pas les étals déjà montrés dans « Arrivé il y a moins d'une heure »
   const montrerRecents = recents.length > 0 && filtre !== 'Moins d’1 h';
   const autres = accueilPlein && montrerRecents ? liste.filter((x) => !app.frais(x)) : liste;
+  const initiations = app.initiationsOuvertes();
   const favoris = app.e.etals.filter((x) => app.e.favoris.includes(x.id));
 
   return (
@@ -101,6 +103,17 @@ export default function Accueil() {
               </View>
             ) : null}
             {filtre === 'Tout' && !q ? <SortiesAnnoncees titre={st.h2} /> : null}
+            {filtre === 'Tout' && !q && initiations.length ? (
+              <View style={{ gap: 10 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingRight: 16 }}>
+                  <T tresGras style={st.h2}>Initiation à la pêche</T>
+                  <Pressable accessibilityRole="link" onPress={() => router.push('/initiations')}><T tresGras style={{ color: c.marine }}>Tout voir ›</T></Pressable>
+                </View>
+                <T gris style={{ paddingHorizontal: 16, marginTop: -6 }}>Embarquez avec un pêcheur pour découvrir son métier.</T>
+                {grand ? <View style={[st.grille, { gap: ecart }]}>{initiations.map((i, k) => <Apparition key={i.id} delai={k * 90}><CarteInitiation ini={i} largeur={largeurCarte} /></Apparition>)}</View>
+                  : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>{initiations.map((i, k) => <Apparition key={i.id} delai={k * 90}><CarteInitiation ini={i} /></Apparition>)}</ScrollView>}
+              </View>
+            ) : null}
             {montrerRecents ? (
               <View style={{ gap: 10 }}>
                 <T tresGras style={st.h2}>Arrivé il y a moins d’une heure</T>

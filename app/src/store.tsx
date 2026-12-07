@@ -1,15 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { AVIS_DEMO, ETALS_DEMO, PORTS, sortiesDemo } from './data/demo';
-const VERSION_DEMO = 5; // à augmenter quand les données de démo changent de forme
+import { AVIS_DEMO, ETALS_DEMO, INITIATIONS_DEMO, PORTS, sortiesDemo } from './data/demo';
+const VERSION_DEMO = 6; // à augmenter quand les données de démo changent de forme
 import { distanceKm, FRAIS_LIVRAISON, heure, kg, LIVRAISON_MIN_KG } from './format';
 import { REGLES_ANNULATION } from './annulation';
 import { compterEssai, lireFile, mettreEnFile, nouvelId, perime, retirerDeFile } from './fileAttente';
 import { cleLigne, disponible, libelleLigne, montantBloque, montantPaye, nomBarquette, nomLot, normaliserProduit, sousTotal, stockKg } from './formats';
 import { versDataUrl, type Enregistrement } from './audio';
 import * as B from './services/backend';
-import type { Avis, Bon, Conversation, EspeceSortie, Precommande, Sortie, Demande, Etal, EtapeSuivi, InfosPro, LignePanier, Message, Panier, Produit, Role, Session } from './types';
+import type { Avis, Bon, DemandeInitiation, Initiation, Conversation, EspeceSortie, Precommande, Sortie, Demande, Etal, EtapeSuivi, InfosPro, LignePanier, Message, Panier, Produit, Role, Session } from './types';
 
 // Mode démo : tout est stocké sur le téléphone, aucun paiement réel.
 // Mode réel : dès que les clés Firebase EXPO_PUBLIC_FIREBASE_* sont renseignées (fichier .env, voir
@@ -40,6 +40,8 @@ type Etat = {
   avis: Record<string, Avis[]>;    // démo : avis par étal (mode réel : lus à l'ouverture de l'étal)
   sorties: Sortie[];               // sorties en mer annoncées (réservations avant le retour)
   precommandes: Precommande[];     // mes réservations avant sortie (client) ou celles de mes clients (pêcheur)
+  initiations: Initiation[];       // initiations à la pêche proposées par les pêcheurs (démo pour l'instant)
+  demandesInitiation: DemandeInitiation[];
   erreur: string | null;
 };
 
@@ -83,6 +85,10 @@ const etatInitial = (): Etat => ({
   favoris: [],
   avis: MODE_DEMO ? JSON.parse(JSON.stringify(AVIS_DEMO)) : {},
   sorties: MODE_DEMO ? sortiesDemo() : [],
+  initiations: MODE_DEMO ? JSON.parse(JSON.stringify(INITIATIONS_DEMO)) : [],
+  demandesInitiation: MODE_DEMO ? [
+    { id: 'di1', initiationId: 'ini-jm', etalId: 'jm', client: 'Karine T.', personnes: 2, message: 'Avec mon fils de 14 ans, c’est possible ?', statut: 'envoyee', creeLe: 7 * 60 + 20, mienne: false },
+  ] : [],
   precommandes: [],
   erreur: null,
 });
@@ -204,7 +210,7 @@ function useMagasin() {
       try {
         const lu = JSON.parse(v);
         // démo : une sauvegarde d'une ancienne version (sans les formats de vente) est ignorée
-        if (MODE_DEMO && lu.v === VERSION_DEMO) setE({ ...etatInitial(), ...lu, demandes: lu.demandes ?? etatInitial().demandes, suivis: lu.suivis ?? [], favoris: lu.favoris ?? [], avis: lu.avis ?? etatInitial().avis, sorties: lu.sorties ?? etatInitial().sorties, precommandes: lu.precommandes ?? [], erreur: null });
+        if (MODE_DEMO && lu.v === VERSION_DEMO) setE({ ...etatInitial(), ...lu, demandes: lu.demandes ?? etatInitial().demandes, suivis: lu.suivis ?? [], favoris: lu.favoris ?? [], avis: lu.avis ?? etatInitial().avis, sorties: lu.sorties ?? etatInitial().sorties, precommandes: lu.precommandes ?? [], initiations: lu.initiations ?? etatInitial().initiations, demandesInitiation: lu.demandesInitiation ?? etatInitial().demandesInitiation, erreur: null });
         else setE((x) => ({ ...x, commune: lu.commune ?? x.commune, panier: lu.panier ?? null, creneau: lu.creneau ?? null }));
       } catch { /* données illisibles : on repart de zéro */ }
     }).finally(async () => {
@@ -452,6 +458,33 @@ function useMagasin() {
       maj((x) => { const y = x.bons.find((z) => z.code === code); if (y) { y.statut = 'annule'; y.montantPaye = Math.round(sousTotal(y.lignes) * REGLES_ANNULATION.penaliteAbsencePct * 100) / 100; remettre(x, y); } return x; });
       return true;
     },
+    // ───── Initiation à la pêche professionnelle (pescatourisme) ─────
+    // Démo seulement pour l'instant : le serveur (règles + fonctions) reste à faire.
+    enregistrerInitiation(i: Omit<Initiation, 'id' | 'etalId' | 'pecheur' | 'port' | 'bateau'>) {
+      if (!MODE_DEMO) { erreur(new Error('Les initiations arrivent bientôt dans la version en ligne.')); return false; }
+      const et = ref.current.etals.find((t) => t.id === ref.current.session?.etalId); if (!et) return false;
+      maj((x) => {
+        const id = 'ini-' + et.id; const deja = x.initiations.find((y) => y.id === id);
+        const n: Initiation = { ...i, id, etalId: et.id, pecheur: et.pecheur, port: et.port, bateau: et.bateau };
+        x.initiations = deja ? x.initiations.map((y) => (y.id === id ? n : y)) : [n, ...x.initiations];
+        return x;
+      });
+      return true;
+    },
+    demanderInitiation(initiationId: string, personnes: number, message: string) {
+      if (!MODE_DEMO) { erreur(new Error('Les initiations arrivent bientôt dans la version en ligne.')); return false; }
+      const ini = ref.current.initiations.find((y) => y.id === initiationId); if (!ini || !ref.current.session) return false;
+      maj((x) => {
+        x.demandesInitiation = x.demandesInitiation.filter((d) => !(d.mienne && d.initiationId === initiationId));
+        x.demandesInitiation.unshift({ id: 'di' + Date.now(), initiationId, etalId: ini.etalId, client: x.session?.prenom ?? 'Vous', personnes, message: message.trim() || undefined, statut: 'envoyee', creeLe: x.horloge, mienne: true });
+        return x;
+      });
+      return true;
+    },
+    repondreInitiation(id: string, accepter: boolean) {
+      maj((x) => { const d = x.demandesInitiation.find((y) => y.id === id); if (d) d.statut = accepter ? 'acceptee' : 'refusee'; return x; });
+    },
+
     // ───── Réservations avant la sortie ─────
     // Pêcheur : « je sors, retour prévu à telle heure, je pense ramener… »
     async annoncerSortie(retour: string, especes: EspeceSortie[]): Promise<boolean> {
@@ -703,6 +736,10 @@ function useMagasin() {
     bonsPecheur: (etalId?: string) => e.bons.filter((b) => b.etalId === etalId && b.statut !== 'a_payer' && b.statut !== 'annule'),
     sortie: (etalId?: string) => e.sorties.find((s) => s.etalId === etalId && s.statut === 'annoncee'),
     sortiesOuvertes: () => e.sorties.filter((s) => s.statut === 'annoncee' && s.etalId !== e.session?.etalId),
+    initiationsOuvertes: () => e.initiations.filter((i) => i.actif && i.etalId !== e.session?.etalId),
+    monInitiation: () => e.initiations.find((i) => i.etalId === e.session?.etalId),
+    maDemandeInitiation: (initiationId: string) => e.demandesInitiation.find((d) => d.mienne && d.initiationId === initiationId),
+    demandesInitiationEtal: (etalId?: string) => e.demandesInitiation.filter((d) => d.etalId === etalId && !d.mienne),
     mesPrecommandes: () => e.precommandes.filter((p) => p.mienne),
     precommandesEtal: (etalId?: string) => e.precommandes.filter((p) => p.etalId === etalId && !p.mienne),
     nonLusClient: () => Object.values(e.convs).filter((c) => c.client === 'Vous' && !c.luClient).length,
