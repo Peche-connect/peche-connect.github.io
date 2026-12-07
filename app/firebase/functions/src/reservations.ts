@@ -270,8 +270,9 @@ export function jourValide(pour: unknown, maintenant = Date.now()): string | nul
 export const posterDemande = onCall(APPEL, async (req) => {
   const uid = connecte(req);
   await limiter(uid, 'besoin', 20);
-  const role = req.auth?.token.role;
-  if (role !== 'pro' && role !== 'client') throw erreur('permission-denied', 'Réservé aux clients et aux professionnels.');
+  // rôle du jeton : « pro », sinon particulier (son profil est exigé plus bas) ; les pêcheurs ne précommandent pas
+  const role = req.auth?.token.role === 'pro' ? 'pro' : 'client';
+  if (req.auth?.token.role === 'pecheur') throw erreur('permission-denied', 'Réservé aux clients et aux professionnels.');
   let auteur: { proRaison: string; proType: string; proCommune: string; particulier?: true };
   let maxKg = 1000; let maxOuvertes = 10;
   if (role === 'pro') {
@@ -283,6 +284,7 @@ export const posterDemande = onCall(APPEL, async (req) => {
     if (req.auth?.token.email_verified !== true) throw erreur('failed-precondition', 'Confirmez votre adresse e-mail avant de précommander.');
     const profil = (await db.doc('profils/' + uid).get()).data();
     if (!profil) throw erreur('failed-precondition', 'Terminez votre inscription avant de précommander.');
+    if (profil.role === 'pecheur') throw erreur('permission-denied', 'Réservé aux clients et aux professionnels.');
     auteur = { proRaison: String(profil.prenom ?? 'Client').slice(0, 40), proType: 'Particulier', proCommune: String(profil.commune ?? '').slice(0, 60), particulier: true };
     maxKg = 30; maxOuvertes = 5;
   }
