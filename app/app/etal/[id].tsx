@@ -2,8 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IcVerrou } from '../../src/components/icones';
-import { Bouton, Chip, Feuille, Pastille, Prix, Rond, Stepper, T, Vide, s } from '../../src/components/ui';
+import { Bouton, Chip, Feuille, Prix, Rond, Stepper, T, Vide, s } from '../../src/components/ui';
 import { euro, heure, kg } from '../../src/format';
 import { mentionsObligatoires } from '../../src/data/especes';
 import { coupesPossibles, disponible, nomLot, offre, sousTotal } from '../../src/formats';
@@ -11,7 +10,7 @@ import type { Preparation, Produit } from '../../src/types';
 import { AvisEnBref, ListeAvis } from '../../src/components/Avis';
 import { coteDePeche, ileDe } from '../../src/data/demo';
 import { ZONE_CAPTURE } from '../../src/data/especes';
-import { partagerAutre, partagerWhatsApp } from '../../src/partage';
+import { partagerAutre } from '../../src/partage';
 import { AfficheEtal } from '../../src/components/AfficheEtal';
 import { Apparition, MonteDuBas, Rebond } from '../../src/components/Mouvement';
 import { useGrille } from '../../src/ecran';
@@ -55,19 +54,13 @@ export default function EtalEcran() {
         </View>
         <View style={{ padding: 16, gap: 8 }}>
           {e.photo ? <T tresGras style={{ fontSize: 26 }}>Étal de {e.pecheur}</T> : null}
-          <T gris>{e.avis ? '' : 'Nouveau · '}{e.photo ? e.port + ' · ' : 'À '}{app.km(e)} km</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <Pastille texte={'Débarqué ' + heure(e.debarque) + ' · ' + app.depuis(e)} fonce={!app.frais(e)} />
-            <Pastille texte={'Retrait jusqu’à ' + heure(e.limiteRetrait)} style={{ backgroundColor: c.doux }} />
-            <Pastille texte={e.bateau} style={{ backgroundColor: c.doux }} />
-          </View>
+          <T gris>{e.photo ? e.port + ' · ' : ''}{app.km(e)} km · arrivé à {heure(e.debarque)} · retrait jusqu’à {heure(e.limiteRetrait)}</T>
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8, paddingHorizontal: 16, marginBottom: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={suivi ? 'Ne plus suivre ' + e.pecheur : 'Suivre ' + e.pecheur}
             onPress={() => (app.e.session ? app.suivreEtal(e.id, !suivi) : router.push({ pathname: '/connexion', params: { retour: '/etal/' + e.id } }))}>
-            <T tresGras style={{ color: c.marine }}>{suivi ? '✓ Suivi' : 'Suivre ce pêcheur'}</T>
+            <T tresGras style={{ color: c.marine }}>{suivi ? '✓ Suivi' : 'Suivre'}</T>
           </Pressable>
-          <Pressable onPress={() => partagerWhatsApp(e)} accessibilityRole="button"><T tresGras style={{ color: c.marine }}>Envoyer sur WhatsApp</T></Pressable>
           <Pressable onPress={() => partagerAutre(e)} accessibilityRole="button"><T tresGras style={{ color: c.marine }}>Partager</T></Pressable>
         </View>
         <AvisEnBref etalId={e.id} note={e.note} nombre={e.avis} onVoir={() => defil.current?.scrollTo({ y: yAvis.current, animated: true })} />
@@ -102,7 +95,7 @@ export default function EtalEcran() {
           <Apparition key={espece} delai={Math.min(i, 6) * 80} style={grand ? { width: '48.9%' } : undefined}>
             <View style={st.rubrique}>
               <T tresGras style={{ fontSize: 23, lineHeight: 27 }}>{espece}</T>
-              <T gris style={{ fontSize: 12, marginTop: 2 }}>{mentionsObligatoires(espece, produits[0].engin)}</T>
+              <Origine texte={mentionsObligatoires(espece, produits[0].engin)} />
               {produits.flatMap((p) => facons(p).map((f) => ({ p, f }))).map(({ p, f }, k) => (
                 <LigneFacon key={p.id + '~' + (f?.nom ?? '')} premiere={k === 0} etalId={e.id} p={p} facon={f} bloque={!!autre} pro={pro}
                   onReglage={(q) => setReglage({ produitId: p.id, kg: q, coupe: f?.nom })} />
@@ -111,10 +104,7 @@ export default function EtalEcran() {
           </Apparition>
         ))}
         </View>
-        <View style={{ flexDirection: 'row', gap: 10, padding: 16, marginTop: 8, borderTopWidth: 1, borderTopColor: c.ligne }}>
-          <IcVerrou couleur={c.gris} taille={18} />
-          <T gris petit style={{ flex: 1 }}>L’adresse exacte et la messagerie avec {e.pecheur} s’ouvrent après la réservation.</T>
-        </View>
+        <View style={{ height: 16 }} />
         <View onLayout={(ev) => { yAvis.current = ev.nativeEvent.layout.y; }}><ListeAvis etalId={e.id} nombre={e.avis} /></View>
       </ScrollView>
       <MonteDuBas visible={nb > 0} style={{ ...st.barre, paddingBottom: 16 + marges.bottom }}>
@@ -126,7 +116,7 @@ export default function EtalEcran() {
       <Feuille visible={!!reglage && !!prodReglage} onFermer={() => setReglage(null)} titre={(prodReglage?.espece ?? '') + (reglage?.coupe ? ' · ' + reglage.coupe.toLowerCase() : '')}>
         {reglage && prodReglage ? (
           <View style={{ gap: 14 }}>
-            <T gris>{euro(prodReglage.prixKg + (prodReglage.preparations.find((y) => y.nom === reglage.coupe)?.supplementKg ?? 0))}/kg · {kg(prodReglage.dispoKg)} disponibles · vous payez le poids réel pesé</T>
+            <T gris>{euro(prodReglage.prixKg + (prodReglage.preparations.find((y) => y.nom === reglage.coupe)?.supplementKg ?? 0))}/kg · {kg(prodReglage.dispoKg)} dispo</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
               <Pressable onPress={() => setReglage({ ...reglage, kg: Math.max(0, Math.round((reglage.kg - 0.1) * 10) / 10) })} style={{ width: 76, height: 56, borderRadius: 16, backgroundColor: c.doux, alignItems: 'center', justifyContent: 'center' }}><T tresGras>−100 g</T></Pressable>
               <View style={{ alignItems: 'center', minWidth: 120 }}>
@@ -146,6 +136,16 @@ export default function EtalEcran() {
   );
 }
 
+
+// Origine du poisson (mentions obligatoires) : repliée, on la déplie d'un toucher
+function Origine({ texte }: { texte: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <Pressable accessibilityRole="button" onPress={() => setOuvert(!ouvert)} hitSlop={6} style={{ marginTop: 2 }}>
+      <T gris style={{ fontSize: 12 }}>{ouvert ? texte : 'Origine et pêche ›'}</T>
+    </Pressable>
+  );
+}
 
 // Les poissons de l'étal regroupés par espèce, dans l'ordre où le pêcheur les a mis
 function especesDe(produits: Produit[]) {
@@ -168,8 +168,9 @@ function LigneFacon({ etalId, p, facon, bloque, pro, premiere, onReglage }: { et
   const nom = p.format === 'portion' && p.portion ? 'Barquettes de ' + p.portion.type.toLowerCase()
     : p.format === 'lot' && p.lot ? 'Le ' + nomLot(p.lot)
     : facon?.nom ?? 'Entier';
-  const detail = p.format === 'piece' ? 'Au poisson · payé au poids réel'
-    : p.format === 'kilo' ? 'Au poids, à 100 g près · ' + kg(p.dispoKg) + ' dispo'
+  const detail = p.format === 'piece' ? ''
+    : p.format === 'kilo' ? kg(p.dispoKg) + ' dispo'
+    : p.format === 'portion' && p.portion ? '~' + kg(p.portion.poidsKg) + ' la barquette'
     : offre(p).detail;
   const prix = p.format === 'lot' && p.lot ? euro(p.lot.prix) : euro(prixKg) + '/kg';
   const plus = (label: string, onPress: () => void) => (
@@ -198,24 +199,23 @@ function LigneFacon({ etalId, p, facon, bloque, pro, premiere, onReglage }: { et
   }) : [];
   return (
     <View style={[st.facon, !premiere && st.faconSep, { opacity: dispo ? 1 : 0.5 }]}>
+      {/* nom et prix à gauche, bouton « Ajouter » (ou + / −) à droite : une seule rangée */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ flex: 1, gap: 1 }}>
+        <View style={{ flex: 1, gap: 5 }}>
           <T tresGras style={{ fontSize: 17 }}>{nom}</T>
-          <T gris petit>{!dispo ? 'Épuisé' : detail}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+            <Prix texte={prix} style={{ fontSize: 15 }} />
+            {!dispo || detail ? <T gris petit>{!dispo ? 'Épuisé' : detail}</T> : null}
+          </View>
         </View>
-        <Prix texte={prix} style={{ fontSize: 15 }} />
+        {action}
       </View>
-      {action || lignes.length ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: lignes.length ? 'space-between' : 'flex-end', gap: 10 }}>
-          {lignes.length ? <Rebond cle={sousTotal(lignes)} style={{ flexShrink: 1 }}><T tresGras style={{ color: c.marine }}>Dans le panier · ≈ {euro(sousTotal(lignes))}</T></Rebond> : null}
-          {action}
-        </View>
-      ) : null}
+      {lignes.length ? <Rebond cle={sousTotal(lignes)}><T tresGras style={{ color: c.marine }}>Dans le panier · ≈ {euro(sousTotal(lignes))}</T></Rebond> : null}
       {p.format === 'piece' && dispo && !bloque && pieces.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {pieces.map((x) => {
             const pris = lignes.some((l) => l.pieceId === x.id);
-            return <Chip key={x.id} titre={(pris ? '✓ ' : '') + '~' + kg(x.poidsKg) + ' · ≈ ' + euro(x.poidsKg * prixKg)} actif={pris}
+            return <Chip key={x.id} titre={(pris ? '✓ ' : '') + kg(x.poidsKg) + ' · ' + euro(x.poidsKg * prixKg)} actif={pris}
               onPress={() => app.basculerPiece(etalId, p.id, x.id, facon?.nom)} />;
           })}
         </View>

@@ -31,7 +31,7 @@ export function EtapesRetrait({ etapes, enCours }: { etapes: Etape[]; enCours: n
 
   return (
     <View style={{ marginHorizontal: 16, marginTop: 16 }} accessibilityLabel={'Étape ' + Math.min(enCours + 1, etapes.length) + ' sur ' + etapes.length}>
-      <T tresGras style={{ fontSize: 17, marginBottom: 12 }}>{enCours >= etapes.length ? 'Retrait terminé' : 'Comment se passe le retrait'}</T>
+      <T tresGras style={{ fontSize: 17, marginBottom: 12 }}>{enCours >= etapes.length ? 'Retrait terminé' : 'Le retrait'}</T>
       <View>
         {etapes.map((x, i) => {
           const fait = i < enCours;

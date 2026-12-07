@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bouton, Chip, EnTete, Feuille, Ligne, T, Vide } from '../src/components/ui';
 import { euro, kg, FRAIS_LIVRAISON, FRAIS_SERVICE, LIVRAISON_MIN_KG } from '../src/format';
 import type { LignePanier } from '../src/types';
-import { cleLigne, libelleLigne, montantBloque, pesable, sousTotal, valeur } from '../src/formats';
+import { cleLigne, libelleLigne, nomLigne, montantBloque, pesable, sousTotal, valeur } from '../src/formats';
 import { MODE_DEMO, useApp } from '../src/store';
 import { couleurs as c } from '../src/theme';
 
@@ -47,7 +47,7 @@ export default function PanierEcran() {
       <ScrollView>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, margin: 16, marginBottom: 4, padding: 12, borderRadius: 14, backgroundColor: c.doux }}>
           <Image source={require('../assets/personnage/hd/barquette.png')} style={{ width: 62, height: 78 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-          <T gris style={{ flex: 1 }}>Entier, vidé, en filets ou en darnes : le pêcheur prépare votre poisson comme vous l’avez choisi sur son étal.</T>
+          <T gris style={{ flex: 1 }}>Le pêcheur prépare votre poisson comme vous l’avez choisi.</T>
         </View>
         {p.lignes.map((l) => {
           const pr = e.produits.find((x) => x.id === l.produitId)!;
@@ -64,8 +64,7 @@ export default function PanierEcran() {
                   <Chip titre="Sans la tête" actif={l.tete === 'sans'} onPress={() => app.choisirTete(cle, 'sans')} />
                 </View>
               ) : null}
-              <T gris petit>{l.format === 'lot' ? 'Prix fixe, sans pesée' : l.format === 'portion' ? 'Déjà préparé, payé au poids réel' : euro(l.prixKg + l.supplementKg) + '/kg'}</T>
-              {l.format === 'piece' ? <T gris petit>Poids approximatif : vous payez le poids réel à la pesée.</T> : null}
+              {l.format === 'lot' ? null : <T gris petit>{euro(l.prixKg + l.supplementKg) + '/kg'}</T>}
             </View>
           );
         })}
@@ -91,7 +90,7 @@ export default function PanierEcran() {
             ))}
           </View>
           <Pressable onPress={() => setPaiement(true)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 14 }}>
-            <View><T tresGras>Paiement</T><T gris petit>{MODE_DEMO ? 'Carte de démonstration (aucun débit)' : 'Carte bancaire ou Apple Pay'}</T></View>
+            <View><T tresGras>Paiement</T><T gris petit>{MODE_DEMO ? 'Démo : aucun débit' : 'Carte bancaire ou Apple Pay'}</T></View>
             <T tresGras>Modifier</T>
           </Pressable>
           <View style={{ gap: 6 }}>
@@ -100,7 +99,7 @@ export default function PanierEcran() {
             {livrer ? <Ligne2 a="Livraison par chauffeur" b={euro(FRAIS_LIVRAISON)} /> : null}
             <Ligne style={{ marginVertical: 4 }} />
             <Ligne2 a="Montant bloqué sur la carte" b={euro(bloque)} fort />
-            <T gris petit>{aPeser ? 'Vous ne payez que le poids réel, pesé devant vous au retrait. Le reste est libéré aussitôt.' : 'Lots à prix fixe : ce montant sera encaissé au retrait.'}</T>
+            <T gris petit>{aPeser ? 'Vous payez seulement le poids réel, pesé au retrait.' : 'Encaissé au retrait.'}</T>
           </View>
         </View>
       </ScrollView>
@@ -126,7 +125,6 @@ function Ligne2({ a, b, fort }: { a: string; b: string; fort?: boolean }) {
 // « Vivaneau en filets · 1 kg », « Vivaneau écaillé et vidé · 1 poisson ~1,5 kg » : la façon choisie sur l'étal
 function titreLigne(l: LignePanier) {
   if (l.format !== 'kilo' && l.format !== 'piece') return libelleLigne(l);
-  const facon = l.preparation && l.preparation !== 'Entier' && l.preparation !== 'Entière' ? ' ' + l.preparation.toLowerCase() : l.format === 'piece' ? ' entier' : '';
-  return l.espece + facon + ' · ' + (l.format === 'piece' ? '1 poisson ~' + kg(l.kg) + (l.tete === 'sans' ? ', sans tête' : '') : kg(l.kg));
+  return nomLigne(l) + ' · ' + (l.format === 'piece' ? '1 poisson ~' + kg(l.kg) : kg(l.kg));
 }
 

@@ -63,7 +63,7 @@ export default function Carte() {
               </Pressable>
             ))}
           </ScrollView>
-        ) : <T gris>{PORTS[port]?.type ?? 'Port'} · {app.e.etals.some((e) => e.port === port) ? 'aucun étal ne correspond au filtre ici.' : 'aucun arrivage publié pour l’instant.'} Touchez un autre repère.</T>}
+        ) : <T gris>Pas d’arrivage ici pour l’instant.</T>}
       </View>
       </>
     </SafeAreaView>

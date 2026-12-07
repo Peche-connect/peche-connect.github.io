@@ -115,12 +115,6 @@ export function CarteIle({ ile = 'Martinique', infos, choisi, onChoisir }: { ile
         <Pressable accessibilityLabel="Zoomer" onPress={() => zoomer(1.6)} style={st.btn}><T tresGras style={st.btnT}>+</T></Pressable>
         <Pressable accessibilityLabel="Dézoomer" onPress={() => zoomer(1 / 1.6)} style={[st.btn, { borderTopWidth: 1, borderTopColor: c.ligne }]}><T tresGras style={st.btnT}>−</T></Pressable>
       </View>
-      <View style={st.legende} pointerEvents="none">
-        {ile === 'Martinique' ? <View style={st.ligneLeg}><View style={[st.pt, { width: 12, height: 12, borderRadius: 6 }]} /><T style={st.txt}>Port territorial</T>
-          <View style={[st.pt, { width: 8, height: 8, borderRadius: 4, marginLeft: 6 }]} /><T style={st.txt}>Abri de pêche</T></View> : null}
-        <View style={st.ligneLeg}><View style={[st.mini, st.frais]}><T tresGras style={{ fontSize: 9, color: c.texte }}>Port · 2</T></View><T style={st.txt}>arrivé il y a moins d’1 h</T></View>
-        {!noms ? <T gris style={{ fontSize: 10 }}>Zoomez pour voir tous les noms</T> : null}
-      </View>
       <T gris style={st.credit}>Trait de côte © OpenStreetMap</T>
     </View>
   );

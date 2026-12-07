@@ -3,7 +3,6 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ouvrirPageSite } from '../src/components/Vitrine';
 import { BoutonApple } from '../src/components/BoutonApple';
 import { LiensLegaux } from '../src/components/LiensLegaux';
 import { Bouton, Logo, T } from '../src/components/ui';
@@ -113,7 +112,7 @@ export default function Connexion() {
           </Pressable>
         ))}
       </View>
-      {role === 'pro' ? <T gris petit style={{ marginTop: -12 }}>Restaurant, poissonnerie, revendeur, traiteur : achats en volume et factures pour votre comptabilité.</T> : null}
+      {role === 'pro' ? <T gris petit style={{ marginTop: -12 }}>Restaurants, poissonneries, traiteurs : factures à chaque achat.</T> : null}
       {role === 'client' ? (
         <View style={{ gap: 6 }}>
           <T gras>Votre prénom</T>
@@ -167,12 +166,12 @@ export default function Connexion() {
               <Image source={require('../assets/personnage/hd/salut.png')} style={{ position: 'absolute', right: 6, bottom: 0, width: 140, height: 153 }} resizeMode="contain" accessibilityLabel="Le pêcheur vous salue" />
             </View>
             <View style={{ gap: 6 }}>
-              <T tresGras style={{ fontSize: 24 }}>{retour ? 'Créez votre compte pour réserver' : 'Bienvenue'}</T>
-              <T gris>{retour ? 'Quelques secondes suffisent.' + (retour.includes('panier') ? ' Votre panier vous attend.' : '') : 'Le poisson du jour des pêcheurs des Antilles françaises, réservé en quelques secondes.'}</T>
+              <T tresGras style={{ fontSize: 24 }}>{retour ? 'Connectez-vous pour réserver' : 'Bienvenue'}</T>
+              {retour?.includes('panier') ? <T gris>Votre panier vous attend.</T> : null}
             </View>
             {choixRole}
             {MODE_DEMO ? (
-              <T gris petit style={{ textAlign: 'center' }}>Démo : la connexion est simulée, aucun compte Google ni e-mail n’est utilisé.</T>
+              <T gris petit style={{ textAlign: 'center' }}>Démo : rien n’est envoyé.</T>
             ) : null}
             {(() => {
               const avecGoogle = MODE_DEMO || B.CONNEXION_GOOGLE;
@@ -191,7 +190,6 @@ export default function Connexion() {
                     {avecGoogle || avecApple ? <T gris petit style={{ textAlign: 'center' }}>ou avec votre e-mail</T> : null}
                     <TextInput value={email} onChangeText={setEmail} placeholder="vous@exemple.fr" keyboardType="email-address" autoCapitalize="none" autoComplete="email" style={st.champ} accessibilityLabel="Adresse e-mail" />
                     <Bouton titre={occupe ? 'Envoi…' : 'Recevoir un lien de connexion'} onPress={lienEmail} desactive={!emailOk || occupe || prenomManquant} />
-                    <T gris petit>Pas de mot de passe : on vous envoie un lien, vous le touchez, vous êtes connecté.</T>
                   </View>
                 ) : null}
               </>
@@ -203,10 +201,7 @@ export default function Connexion() {
                 <T tresGras style={{ color: c.marine }}>{retour ? 'Revenir sans me connecter' : 'Voir les étals sans compte'}</T>
               </Pressable>
             ) : null}
-            <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} style={{ alignSelf: 'center', padding: 8 }}>
-              <T tresGras style={{ color: c.marine, textDecorationLine: 'underline' }}>Découvrir le projet Pêche Connect</T>
-            </Pressable>
-            <T gris petit style={{ textAlign: 'center' }}>En continuant, vous acceptez les conditions générales et la politique de confidentialité.</T>
+            <T gris petit style={{ textAlign: 'center' }}>En continuant, vous acceptez nos conditions.</T>
             <LiensLegaux centre />
           </>
         ) : etape === 'lien-envoye' ? (

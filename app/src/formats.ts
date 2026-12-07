@@ -90,6 +90,12 @@ export const peuDispo = (p: Produit) =>
   p.format === 'piece' ? (p.pieces ?? []).length <= 1 : p.format === 'portion' ? (p.portion?.nombre ?? 0) <= 2 : p.format === 'lot' ? (p.lot?.nombre ?? 0) <= 2 : p.dispoKg <= 3;
 
 // Préparation affichée sur le bon (« écaillé et vidé », « sans tête »…)
+// Nom court d'une ligne : « Vivaneau en filets », « Dorade écaillé et vidé, sans tête » (entier = rien d'ajouté)
+export function nomLigne(l: LignePanier) {
+  if (l.format !== 'kilo' && l.format !== 'piece') return libelleLigne(l);
+  const facon = l.preparation && l.preparation !== 'Entier' && l.preparation !== 'Entière' ? ' ' + l.preparation.toLowerCase() : '';
+  return l.espece + facon + (l.tete === 'sans' ? ', sans tête' : '');
+}
 export const preparationLigne = (l: LignePanier) =>
   l.format === 'lot' || l.format === 'portion' ? '' : [l.preparation.toLowerCase(), l.tete === 'sans' && l.format !== 'piece' ? 'sans tête' : ''].filter(Boolean).join(', ');
 // Quantité à droite : poids (≈ avant pesée) ou prix du lot

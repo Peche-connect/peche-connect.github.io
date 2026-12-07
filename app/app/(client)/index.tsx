@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BanniereInstaller } from '../../src/components/BanniereInstaller';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
-import { Apparition, Bulle, MotsQuiMontent } from '../../src/components/Mouvement';
+import { Apparition, MotsQuiMontent } from '../../src/components/Mouvement';
 import { ouvrirPageSite, PiedDePage } from '../../src/components/Vitrine';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
 import { Chip, Feuille, Logo, Rond, T, Vide } from '../../src/components/ui';
@@ -40,8 +40,6 @@ export default function Accueil() {
     return e.produits.length > 0;
   }).sort((a, b) => app.km(a) - app.km(b)), [app, filtre, q]);
   const recents = liste.filter(app.frais);
-  // le dernier pêcheur rentré (débarqué avant « maintenant »)
-  const dernier = app.e.etals.filter((x) => ileDe(x.port) === ile && x.produits.length && x.debarque <= app.e.horloge).sort((a, b) => b.debarque - a.debarque)[0];
   const accueilPlein = filtre === 'Tout' && !q;
   // sur l'accueil, la grande liste ne répète pas les étals déjà montrés dans « Arrivé il y a moins d'une heure »
   const montrerRecents = recents.length > 0 && filtre !== 'Moins d’1 h';
@@ -51,7 +49,6 @@ export default function Accueil() {
   // « Mes poissons préférés » arrivés aujourd'hui (encore disponibles)
   const aimes = app.e.suivis;
   const mesPoissons = aimes.length ? liste.filter((x) => x.produits.some((p) => aimes.includes(p.espece) && disponible(p))) : [];
-  const lesquels = (x: typeof liste[number]) => [...new Set(x.produits.filter((p) => aimes.includes(p.espece) && disponible(p)).map((p) => p.espece))].join(', ');
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.fond }}>
@@ -85,7 +82,7 @@ export default function Accueil() {
             <View style={{ width: grand ? '60%' : '62%', gap: 10 }}>
               <MotsQuiMontent texte="Le poisson du jour, en direct des pêcheurs" style={{ color: '#fff', fontSize: grand ? 34 : 23, lineHeight: grand ? 39 : 27 }} />
               <Apparition delai={650} decalage={8}>
-                <T gras style={{ color: '#fff', fontSize: grand ? 16 : 14 }}>{liste.length ? liste.length + (liste.length > 1 ? ' étals ouverts' : ' étal ouvert') + ' ce matin' : app.e.etals.some((x) => ileDe(x.port) === ile) ? 'Aucun étal pour cette recherche' : 'Bientôt en ' + ile}{dernier && liste.length ? ' · dernier arrivage ' + app.depuis(dernier) : ''}</T>
+                <T gras style={{ color: '#fff', fontSize: grand ? 16 : 14 }}>{liste.length ? liste.length + (liste.length > 1 ? ' étals ouverts' : ' étal ouvert') + '' : app.e.etals.some((x) => ileDe(x.port) === ile) ? 'Aucun étal pour cette recherche' : 'Bientôt en ' + ile}</T>
               </Apparition>
               <Apparition delai={1000} decalage={6} style={{ alignSelf: 'flex-start' }}>
                 <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} hitSlop={8} style={{ backgroundColor: '#fff', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, marginTop: 4 }}>
@@ -94,19 +91,17 @@ export default function Accueil() {
               </Apparition>
             </View>
             <Image source={require('../../assets/personnage/hd/tend.png')} style={grand ? st.persoGrand : st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur tend un vivaneau" />
-            {liste.length ? <Bulle texte="Pêché ce matin !" style={grand ? { right: 190, top: 22 } : { right: 10, top: 10 }} /> : null}
           </View>
         ) : null}
         {!liste.length ? (
           !app.e.etals.some((e) => ileDe(e.port) === ile)
-            ? <Vide titre={'Bientôt en ' + ile} texte={'Les pêcheurs de ' + ile + ' arrivent sur Pêche Connect. Choisissez vos poissons préférés dans « Précommande » : vous serez prévenu dès le premier arrivage.'} action="Changer de port" onAction={() => setChoixCommune(true)} />
+            ? <Vide titre={'Bientôt en ' + ile} texte="Les pêcheurs arrivent bientôt."  action="Changer de port" onAction={() => setChoixCommune(true)} />
             : <Vide titre="Aucun étal ne correspond" texte="Essayez un autre poisson ou effacez la recherche." action="Tout afficher" onAction={() => { setFiltre('Tout'); setQ(''); }} />
         ) : (
           <>
             {filtre === 'Tout' && !q && mesPoissons.length ? (
               <View style={{ gap: 10 }}>
-                <T tresGras style={st.h2}>Vos poissons préférés sont arrivés</T>
-                <T gris numberOfLines={2} style={{ paddingHorizontal: 16, marginTop: -6 }}>{mesPoissons.slice(0, 2).map((x) => lesquels(x) + ' chez ' + x.pecheur).join(' · ')}</T>
+                <T tresGras style={st.h2}>Vos poissons sont arrivés</T>
                 {rangee(mesPoissons)}
               </View>
             ) : null}
@@ -118,12 +113,12 @@ export default function Accueil() {
             ) : null}
             {montrerRecents ? (
               <View style={{ gap: 10 }}>
-                <T tresGras style={st.h2}>Arrivé il y a moins d’une heure</T>
+                <T tresGras style={st.h2}>Tout juste arrivés</T>
                 {rangee(recents)}
               </View>
             ) : null}
             <View style={{ gap: 10 }}>
-              <T tresGras style={st.h2}>{accueilPlein ? (autres.length === liste.length ? 'Tous les étals du jour' : 'Les autres étals du jour') : liste.length + ' étal' + (liste.length > 1 ? 's' : '') + ' trouvé' + (liste.length > 1 ? 's' : '')}</T>
+              <T tresGras style={st.h2}>{accueilPlein ? (autres.length === liste.length ? 'Tous les étals du jour' : 'Les autres étals') : liste.length + ' étal' + (liste.length > 1 ? 's' : '') + ' trouvé' + (liste.length > 1 ? 's' : '')}</T>
               {grand ? <View style={[st.grille, { gap: ecart, rowGap: 22 }]}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 6) * 90}><CarteEtal etal={e} largeur={largeurCarte} /></Apparition>)}</View>
                 : <View style={{ paddingHorizontal: 16, gap: 18 }}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 4) * 90}><CarteEtal etal={e} large /></Apparition>)}</View>}
             </View>
@@ -134,7 +129,6 @@ export default function Accueil() {
                 style={{ marginHorizontal: 16, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.ligne, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T tresGras style={{ fontSize: 16 }}>Quels poissons aimez-vous ?</T>
-                  <T gris>Choisissez-les : on vous prévient dès qu’un pêcheur en a.</T>
                 </View>
                 <T tresGras style={{ color: c.marine, fontSize: 20 }}>›</T>
               </Pressable>
@@ -144,7 +138,6 @@ export default function Accueil() {
                 style={{ marginHorizontal: 16, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.ligne, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <T tresGras style={{ fontSize: 16 }}>Initiation à la pêche</T>
-                  <T gris>{initiations.length} sortie{initiations.length > 1 ? 's' : ''} pour embarquer avec un pêcheur</T>
                 </View>
                 <T tresGras style={{ color: c.marine, fontSize: 20 }}>›</T>
               </Pressable>

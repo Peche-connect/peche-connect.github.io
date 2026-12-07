@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Image, Pressable, View } from 'react-native';
-import { euro, heure } from '../format';
+import { euro } from '../format';
 import { disponible, peuDispo } from '../formats';
 import { useApp } from '../store';
 import { couleurs as c } from '../theme';
@@ -24,8 +24,7 @@ export function CarteEtal({ etal: e, large, largeur }: { etal: Etal; large?: boo
         <View style={{ position: 'absolute', left: 10, top: 10 }}>
           {bientot
             ? <View style={{ backgroundColor: c.alerte, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 }}><T gras style={{ color: '#fff', fontSize: 12 }}>Bientôt épuisé</T></View>
-            : e.photo ? <Pastille texte={'Débarqué ' + heure(e.debarque)} fonce={!frais} />
-            : frais ? <Pastille texte="Arrivé il y a moins d’1 h" /> : null}
+            : e.photo && frais ? <Pastille texte="Moins d’1 h" /> : null}
         </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -34,9 +33,11 @@ export function CarteEtal({ etal: e, large, largeur }: { etal: Etal; large?: boo
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
         <T gris numberOfLines={1} style={{ flexShrink: 1 }}>{[...new Set(dispo.map((p) => p.espece))].join(', ') || 'Pas encore d’arrivage'}</T>
-        {mp !== null ? <Prix texte={'dès ' + euro(mp) + '/kg'} /> : null}
       </View>
-      <T gris petit>{e.port} · {app.km(e)} km · retrait jusqu’à {heure(e.limiteRetrait)}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {mp !== null ? <Prix texte={'dès ' + euro(mp) + '/kg'} /> : null}
+        <T gris petit>{app.km(e)} km</T>
+      </View>
     </Pressable>
   );
 }
