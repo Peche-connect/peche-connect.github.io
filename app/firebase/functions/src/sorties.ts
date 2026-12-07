@@ -4,7 +4,7 @@
 //  sorties/<etalId>     : une sortie annoncée par étal (publique)
 //  precommandes/<id>    : les réservations avant la sortie (client et pêcheur concernés seulement)
 import { onCall } from 'firebase-functions/v2/https';
-import { APPEL, connecte, db, erreur, FieldValue, journal, limiter, reglages, Timestamp } from './commun';
+import { APPEL, connecte, db, erreur, FieldValue, journal, limiter, pourMoi, reglages, Timestamp } from './commun';
 import { formatDe, prendre, type LigneBon, type Produit } from './formats';
 import { ajouterEtape } from './historique';
 import { notifier } from './notifier';

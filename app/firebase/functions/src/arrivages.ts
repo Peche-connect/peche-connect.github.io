@@ -2,7 +2,7 @@
 // prix, périodes de fermeture, photo de la pêche, alerte aux clients qui suivent ces espèces.
 import { getDownloadURL, getStorage } from 'firebase-admin/storage';
 import { onCall } from 'firebase-functions/v2/https';
-import { APPEL, connecte, db, erreur, FieldValue, limiter } from './commun';
+import { APPEL, connecte, db, erreur, FieldValue, limiter, pourMoi } from './commun';
 import { notifier } from './notifier';
 import { convertirPrecommandes } from './sorties';
 import { cleProduit, produitValide, type Produit } from './formats';
@@ -74,6 +74,3 @@ export const publierArrivage = onCall(APPEL, async (req) => {
   return { produits: produits.length, ...sortie };
 });
 
-// « Mes poissons préférés » : le client est prévenu par tous les pêcheurs, ou seulement par ses favoris
-export const pourMoi = (profil: { alertesDe?: string; favoris?: string[] }, etalId: string) =>
-  profil.alertesDe !== 'favoris' || (profil.favoris ?? []).includes(etalId);

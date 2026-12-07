@@ -89,3 +89,7 @@ export async function limiter(uid: string, action: string, max: number, fenetreS
 export const CODE_BON_OK = (c: string) => /^R-\d{1,9}$/.test(c);
 // Dépannage seulement : si l'anti-robots est coupé en production, on le signale à chaque démarrage
 if (process.env.FUNCTIONS_EMULATOR !== 'true' && process.env.APPCHECK === 'desactive') logger.error('ALERTE_SECURITE App Check désactivé sur les fonctions serveur');
+
+// « Mes poissons préférés » : le client est prévenu par tous les pêcheurs, ou seulement par ses favoris
+export const pourMoi = (profil: { alertesDe?: string; favoris?: string[] }, etalId: string) =>
+  profil.alertesDe !== 'favoris' || (profil.favoris ?? []).includes(etalId);
