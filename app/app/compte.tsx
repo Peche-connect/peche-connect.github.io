@@ -1,11 +1,11 @@
 import { ouvrirPageSite } from '../src/components/Vitrine';
+import { MesPoissons } from '../src/components/MesPoissons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LiensLegaux } from '../src/components/LiensLegaux';
 import { Bouton, Chip, EnTete, Feuille, Ligne, T } from '../src/components/ui';
-import { ESPECES } from '../src/data/demo';
 import { detailTva, euro } from '../src/format';
 import * as B from '../src/services/backend';
 import { changer as changerTaille, TAILLES, useEchelle } from '../src/taille';
@@ -56,15 +56,7 @@ export default function Compte() {
         {MODE_DEMO ? <T gris petit>Mode démo : les données restent sur ce téléphone, aucun paiement réel.</T> : null}
         {s?.pro ? <FacturesDuMois /> : null}
 
-        {s?.role !== 'pecheur' ? (
-          <View style={{ gap: 8 }}>
-            <T tresGras style={{ fontSize: 16 }}>Alertes d’arrivage</T>
-            <T gris petit>Recevez une notification quand un pêcheur débarque ces espèces.</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {ESPECES.map((x) => { const oui = app.e.suivis.includes(x); return <Chip key={x} titre={(oui ? '✓ ' : '') + x} actif={oui} onPress={() => app.suivre(x, !oui)} />; })}
-            </View>
-          </View>
-        ) : null}
+        {s?.role !== 'pecheur' ? <MesPoissons /> : null}
 
         {Platform.OS === 'web' ? (
           <View style={{ borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 14, gap: 8 }}>

@@ -36,6 +36,7 @@ type Etat = {
   horloge: number;
   demandes: Demande[];
   suivis: string[];                // espèces suivies (alertes d'arrivage)
+  alertesDe: 'tous' | 'favoris';   // ces alertes : de tous les pêcheurs ou seulement des favoris
   favoris: string[];               // pêcheurs favoris (étals suivis)
   avis: Record<string, Avis[]>;    // démo : avis par étal (mode réel : lus à l'ouverture de l'étal)
   sorties: Sortie[];               // sorties en mer annoncées (réservations avant le retour)
@@ -83,6 +84,7 @@ const etatInitial = (): Etat => ({
     { id: 'd2', auteur: 'Poissonnerie du Bourg', pro: { raison: 'Poissonnerie du Bourg', type: 'Poissonnerie', siret: '98765432100015', commune: 'Le François' }, espece: 'Vivaneau', kg: 10, prixMaxKg: 16, pour: 'Aujourd’hui', statut: 'ouverte', creeLe: 7 * 60 + 30 },
   ] : [],
   suivis: [],
+  alertesDe: 'tous',
   favoris: [],
   avis: MODE_DEMO ? JSON.parse(JSON.stringify(AVIS_DEMO)) : {},
   sorties: MODE_DEMO ? sortiesDemo() : [],
@@ -195,11 +197,11 @@ function useMagasin() {
         setE((x) => ({ ...x, session: null, uid: s.uid, profilIncomplet: s.profilIncomplet, etals, sorties, precommandes: [], bons: [], convs: {}, demandes: [], horloge: B.maintenantMartinique() }));
         return s;
       }
-      const [bons, convs, demandes, suivis, sorties, precommandes, favoris] = await Promise.all([B.chargerBons(s.uid), B.chargerConversations(s.uid), B.chargerDemandes(s.uid), B.especesSuivies(),
-        B.chargerSorties().catch(() => []), B.chargerPrecommandes(s.uid).catch(() => []), B.etalsFavoris().catch(() => [])]);
+      const [bons, convs, demandes, suivis, sorties, precommandes, favoris, alertesDe] = await Promise.all([B.chargerBons(s.uid), B.chargerConversations(s.uid), B.chargerDemandes(s.uid), B.especesSuivies(),
+        B.chargerSorties().catch(() => []), B.chargerPrecommandes(s.uid).catch(() => []), B.etalsFavoris().catch(() => []), B.alertesDe().catch(() => 'tous' as const)]);
       // adresse exacte : seulement les étals où j'ai un bon payé
       const etals = await B.chargerEtals([...new Set(bons.filter((b) => b.client === 'Vous' && b.statut !== 'a_payer').map((b) => b.etalId))]);
-      setE((x) => ({ ...x, session: s.session, uid: s.uid, profilIncomplet: false, etals, bons, convs, demandes, suivis, sorties, precommandes, favoris, horloge: B.maintenantMartinique() }));
+      setE((x) => ({ ...x, session: s.session, uid: s.uid, profilIncomplet: false, etals, bons, convs, demandes, suivis, alertesDe, sorties, precommandes, favoris, horloge: B.maintenantMartinique() }));
       return s;
     } catch (err) { erreur(err); return null; }
   };
@@ -211,7 +213,7 @@ function useMagasin() {
       try {
         const lu = JSON.parse(v);
         // démo : une sauvegarde d'une ancienne version (sans les formats de vente) est ignorée
-        if (MODE_DEMO && lu.v === VERSION_DEMO) setE({ ...etatInitial(), ...lu, demandes: lu.demandes ?? etatInitial().demandes, suivis: lu.suivis ?? [], favoris: lu.favoris ?? [], avis: lu.avis ?? etatInitial().avis, sorties: lu.sorties ?? etatInitial().sorties, precommandes: lu.precommandes ?? [], initiations: lu.initiations ?? etatInitial().initiations, demandesInitiation: lu.demandesInitiation ?? etatInitial().demandesInitiation, erreur: null });
+        if (MODE_DEMO && lu.v === VERSION_DEMO) setE({ ...etatInitial(), ...lu, demandes: lu.demandes ?? etatInitial().demandes, suivis: lu.suivis ?? [], alertesDe: lu.alertesDe ?? 'tous', favoris: lu.favoris ?? [], avis: lu.avis ?? etatInitial().avis, sorties: lu.sorties ?? etatInitial().sorties, precommandes: lu.precommandes ?? [], initiations: lu.initiations ?? etatInitial().initiations, demandesInitiation: lu.demandesInitiation ?? etatInitial().demandesInitiation, erreur: null });
         else setE((x) => ({ ...x, commune: lu.commune ?? x.commune, panier: lu.panier ?? null, creneau: lu.creneau ?? null }));
       } catch { /* données illisibles : on repart de zéro */ }
     }).finally(async () => {
@@ -709,6 +711,10 @@ function useMagasin() {
     async suivre(espece: string, oui: boolean) {
       maj((x) => ({ ...x, suivis: oui ? [...new Set([...x.suivis, espece])] : x.suivis.filter((s) => s !== espece) }));
       if (!MODE_DEMO) { try { await B.suivre(espece, oui); } catch (err) { erreur(err); } }
+    },
+    async choisirAlertes(v: 'tous' | 'favoris') {
+      maj((x) => ({ ...x, alertesDe: v }));
+      if (!MODE_DEMO) { try { await B.choisirAlertes(v); } catch (err) { erreur(err); } }
     },
     async exporterDonnees(): Promise<object | null> {
       if (MODE_DEMO) { const x = ref.current; return { exporte_le: new Date().toISOString(), mode: 'démo (données stockées sur ce téléphone uniquement)', session: x.session, bons: x.bons.filter((b) => b.client === 'Vous'), conversations: Object.values(x.convs).filter((c) => c.client === 'Vous'), especes_suivies: x.suivis }; }

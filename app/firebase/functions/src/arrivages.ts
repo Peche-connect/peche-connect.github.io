@@ -67,9 +67,13 @@ export const publierArrivage = onCall(APPEL, async (req) => {
       db.collection('profils').where('favoris', 'array-contains', uid).get(),
     ]);
     await etalRef.update({ notifieLe: FieldValue.serverTimestamp() });
-    const ids = [...new Set([...suiveurs.docs, ...fideles.docs].map((p) => p.id))].filter((id) => id !== uid);
+    const ids = [...new Set([...suiveurs.docs.filter((p) => pourMoi(p.data(), uid)), ...fideles.docs].map((p) => p.id))].filter((id) => id !== uid);
     await notifier(ids, 'Arrivage chez ' + e.prenom + ' (' + e.port + ')',
       e.prenom + ' vient de débarquer : ' + especes.join(', ').toLowerCase(), { lien: '/etal/' + uid });
   }
   return { produits: produits.length, ...sortie };
 });
+
+// « Mes poissons préférés » : le client est prévenu par tous les pêcheurs, ou seulement par ses favoris
+export const pourMoi = (profil: { alertesDe?: string; favoris?: string[] }, etalId: string) =>
+  profil.alertesDe !== 'favoris' || (profil.favoris ?? []).includes(etalId);

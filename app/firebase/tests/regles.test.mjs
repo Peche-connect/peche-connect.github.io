@@ -73,6 +73,8 @@ describe('Client sans bon', () => {
   test('lit son propre profil', () => assertSucceeds(getDoc(doc(qui(...CLIENT_C), 'profils/clientC'))));
   test('change son prénom et ses alertes', () => assertSucceeds(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { prenom: 'Marco', suivis: ['Thazard'] })));
   test('suit un pêcheur favori', () => assertSucceeds(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { favoris: [ETAL] })));
+  test('alertes seulement de ses pêcheurs favoris', () => assertSucceeds(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { alertesDe: 'favoris' })));
+  test('réglage d’alertes inconnu refusé', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { alertesDe: 'tout le monde' })));
   test('pas plus de 50 pêcheurs favoris', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { favoris: Array.from({ length: 51 }, (_, i) => 'e' + i) })));
   test('ne peut pas changer son rôle', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { role: 'pecheur' })));
   test('pas de numéro caché dans le prénom', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { prenom: 'Marc 0696123456' })));

@@ -390,6 +390,15 @@ export async function ouvrirComptePaiement() { const r = await comptePaiement('l
 export const exporterDonnees = () => fonction<Record<string, unknown>>('compte', { action: 'exporter' });
 export async function supprimerCompte() { await fonction('compte', { action: 'supprimer' }); await signOut(auth()).catch(() => {}); }
 
+// Alertes de « mes poissons préférés » : de tous les pêcheurs ou seulement des favoris
+export async function alertesDe(): Promise<'tous' | 'favoris'> {
+  const u = await utilisateur(); if (!u) return 'tous';
+  return (await getDoc(doc(db(), 'profils', u.uid))).data()?.alertesDe === 'favoris' ? 'favoris' : 'tous';
+}
+export async function choisirAlertes(v: 'tous' | 'favoris') {
+  const uid = await moi();
+  await essai(() => updateDoc(doc(db(), 'profils', uid), { alertesDe: v }));
+}
 // Espèces suivies (« prévenez-moi quand il y a du thazard »)
 export async function suivre(espece: string, oui: boolean) {
   const uid = await moi();

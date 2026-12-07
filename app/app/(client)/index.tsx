@@ -103,6 +103,17 @@ export default function Accueil() {
               </View>
             ) : null}
             {filtre === 'Tout' && !q ? <SortiesAnnoncees titre={st.h2} /> : null}
+            {filtre === 'Tout' && !q && !app.e.suivis.length ? (
+              // « Mes poissons préférés » : une seule carte, tant que le client n'en a choisi aucun
+              <Pressable accessibilityRole="link" onPress={() => router.navigate('/(client)/besoins')}
+                style={{ marginHorizontal: 16, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.ligne, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T tresGras style={{ fontSize: 16 }}>Quels poissons aimez-vous ?</T>
+                  <T gris>Choisissez-les : on vous prévient dès qu’un pêcheur en a.</T>
+                </View>
+                <T tresGras style={{ color: c.marine, fontSize: 20 }}>›</T>
+              </Pressable>
+            ) : null}
             {filtre === 'Tout' && !q && initiations.length ? (
               <View style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingRight: 16 }}>

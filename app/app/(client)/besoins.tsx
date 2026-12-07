@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MesPoissons } from '../../src/components/MesPoissons';
 import { Bouton, Chip, Pastille, Stepper, T, Vide } from '../../src/components/ui';
 import { ESPECES } from '../../src/data/demo';
 import { euro, FRAIS_LIVRAISON, jourIso, kg, LIVRAISON_MIN_KG, nomJour } from '../../src/format';
@@ -26,7 +27,7 @@ export default function Precommande() {
   const [envoye, setEnvoye] = useState(false);
   if (!s) return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.fond }}>
-      <Vide titre="Précommandez votre poisson" texte="Dites quel poisson vous voulez, pour quel jour et combien. Dès qu’un pêcheur l’a, vous êtes prévenu." action="Se connecter" onAction={() => router.push({ pathname: '/connexion', params: { retour: '/besoins' } })} />
+      <Vide titre="Précommandez votre poisson" texte="Choisissez vos poissons préférés : dès qu’un pêcheur en a, vous êtes prévenu. Ou demandez-en pour un jour précis." action="Se connecter" onAction={() => router.push({ pathname: '/connexion', params: { retour: '/besoins' } })} />
     </SafeAreaView>
   );
   const pas = pro ? 1 : 0.5;
@@ -46,7 +47,14 @@ export default function Precommande() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: 4 }}>
           <T tresGras style={{ fontSize: 24 }}>Précommande</T>
-          <T gris>Le poisson que vous voulez, le jour que vous voulez. Dès qu’un pêcheur l’a, vous êtes prévenu{pro ? ' (' + pro.raison + ')' : ''}.</T>
+          <T gris>Dites-nous ce que vous aimez : on vous prévient dès qu’un pêcheur l’a{pro ? ' (' + pro.raison + ')' : ''}.</T>
+        </View>
+
+        <MesPoissons />
+
+        <View style={{ gap: 2, marginTop: 6 }}>
+          <T tresGras style={{ fontSize: 17 }}>Besoin d’un poisson pour un jour précis ?</T>
+          <T gris>Un repas, une fête : demandez-le, un pêcheur qui l’a vous répond.</T>
         </View>
 
         <View style={st.carte}>
