@@ -164,7 +164,7 @@ export default function Connexion() {
             <Image source={require('../assets/ambiance/yoles.jpg')} style={{ width: '100%', height: 170, borderRadius: 16 }} resizeMode="cover" accessibilityLabel="Yoles de pêcheurs sur la plage" />
             <View style={{ gap: 6 }}>
               <T tresGras style={{ fontSize: 24 }}>{retour ? 'Créez votre compte pour réserver' : 'Bienvenue'}</T>
-              <T gris>{retour ? 'Quelques secondes suffisent. Votre panier vous attend.' : 'Le poisson du jour des pêcheurs de Martinique, réservé en quelques secondes.'}</T>
+              <T gris>{retour ? 'Quelques secondes suffisent.' + (retour.includes('panier') ? ' Votre panier vous attend.' : '') : 'Le poisson du jour des pêcheurs de Martinique, réservé en quelques secondes.'}</T>
             </View>
             {choixRole}
             {MODE_DEMO ? (

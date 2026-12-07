@@ -242,11 +242,11 @@ export async function chargerConversations(moi: string): Promise<Record<string, 
   return r;
 }
 
-type DocDemande = { proId: string; proRaison: string; proType: InfosPro['type']; proCommune: string; espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison']; statut: Demande['statut']; etalId?: string; bonCode?: string; creeLe: Timestamp | null };
+type DocDemande = { proId: string; proRaison: string; proType: InfosPro['type']; proCommune: string; espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison']; statut: Demande['statut']; etalId?: string; bonCode?: string; particulier?: boolean; creeLe: Timestamp | null };
 export async function chargerDemandes(moi: string): Promise<Demande[]> {
   const c = await droits();
   const qs = [];
-  if (c?.role === 'pro') qs.push(query(collection(db(), 'demandes'), where('proId', '==', moi)));
+  if (c?.role === 'pro' || c?.role === 'client') qs.push(query(collection(db(), 'demandes'), where('proId', '==', moi)));
   if (c?.role === 'pecheur' && c.verifie) qs.push(query(collection(db(), 'demandes'), where('statut', '==', 'ouverte')));
   if (c?.role === 'pecheur' && c.etalId) qs.push(query(collection(db(), 'demandes'), where('etalId', '==', c.etalId)));
   const docs = (await Promise.all(qs.map((q) => essai(() => getDocs(q))))).flatMap((r) => r.docs);
@@ -254,7 +254,7 @@ export async function chargerDemandes(moi: string): Promise<Demande[]> {
   return docs.filter((d) => !vus.has(d.id) && !!vus.add(d.id)).map((d) => ({ id: d.id, ...(d.data() as DocDemande) }))
     .filter((x) => x.statut !== 'annulee').sort((a, b) => (b.creeLe?.toMillis() ?? 0) - (a.creeLe?.toMillis() ?? 0))
     .map((x) => ({
-      id: x.id, auteur: x.proId === moi ? 'Vous' : x.proRaison, pro: { raison: x.proRaison, type: x.proType, siret: '', commune: x.proCommune },
+      id: x.id, auteur: x.proId === moi ? 'Vous' : x.proRaison, pro: x.particulier ? undefined : { raison: x.proRaison, type: x.proType, siret: '', commune: x.proCommune },
       espece: x.espece, kg: Number(x.kg), prixMaxKg: Number(x.prixMaxKg), pour: x.pour, note: x.note, livraison: x.livraison,
       statut: x.statut, etalId: x.etalId, bon: x.bonCode, creeLe: minutesMartinique(x.creeLe ?? new Date()),
     }));
@@ -378,7 +378,7 @@ export async function publierArrivage(_etalId: string, lignes: Omit<Produit, 'id
 }
 
 // Besoin d'un pro : créé par le serveur (coordonnées tirées de sa fiche, note masquée)
-export async function posterDemande(d: { espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison'] }, _pro: InfosPro) {
+export async function posterDemande(d: { espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison'] }) {
   await fonction('posterDemande', { espece: d.espece, kg: d.kg, prixMaxKg: d.prixMaxKg, pour: d.pour, note: d.note ?? '', livraison: !!d.livraison });
 }
 export async function annulerDemande(id: string) { await essai(() => updateDoc(doc(db(), 'demandes', id), { statut: 'annulee' })); }

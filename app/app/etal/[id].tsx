@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IcVerrou } from '../../src/components/icones';
@@ -7,7 +7,9 @@ import { Bouton, Chip, Feuille, Pastille, Prix, Rond, Stepper, T, Vide, s } from
 import { euro, heure, kg } from '../../src/format';
 import { mentionsObligatoires } from '../../src/data/especes';
 import { disponible, offre, sousTotal } from '../../src/formats';
-import { ListeAvis } from '../../src/components/Avis';
+import { AvisEnBref, ListeAvis } from '../../src/components/Avis';
+import { coteDePeche } from '../../src/data/demo';
+import { ZONE_CAPTURE } from '../../src/data/especes';
 import { partagerAutre, partagerWhatsApp } from '../../src/partage';
 import { AfficheEtal } from '../../src/components/AfficheEtal';
 import { Apparition, MonteDuBas, Rebond } from '../../src/components/Mouvement';
@@ -18,6 +20,8 @@ import { couleurs as c } from '../../src/theme';
 export default function EtalEcran() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const app = useApp();
+  const defil = useRef<ScrollView>(null);
+  const yAvis = useRef(0);
   const e = app.etal(id);
   const { grand } = useGrille();
   const marges = useSafeAreaInsets();
@@ -37,7 +41,7 @@ export default function EtalEcran() {
 
   return (
     <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: c.fond }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: (nb ? 96 : 16) + marges.bottom }}>
+      <ScrollView ref={defil} contentContainerStyle={{ paddingBottom: (nb ? 96 : 16) + marges.bottom }}>
         <View style={[s.photo, { height: 190, borderRadius: 0, overflow: 'hidden' }]}>
           {e.photo ? <Image source={{ uri: e.photo }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} resizeMode="cover" accessibilityLabel={'Pêche du jour de ' + e.pecheur} /> : <AfficheEtal etal={e} hauteur={190} />}
           <SafeAreaView edges={['top']} style={{ position: 'absolute', left: 14, right: 14, top: 0, flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -46,7 +50,7 @@ export default function EtalEcran() {
         </View>
         <View style={{ padding: 16, gap: 8 }}>
           <T tresGras style={{ fontSize: 26 }}>Étal de {e.pecheur}</T>
-          <T gris>{e.avis ? String(e.note).replace('.', ',') + ' ★ (' + e.avis + ' avis)' : 'Nouveau'} · {e.port} · {app.km(e)} km</T>
+          <T gris>{e.avis ? '' : 'Nouveau · '}{e.port} · {app.km(e)} km</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Pastille texte={'Débarqué ' + heure(e.debarque) + ' · ' + app.depuis(e)} fonce={!app.frais(e)} />
             <Pastille texte={'Retrait jusqu’à ' + heure(e.limiteRetrait)} style={{ backgroundColor: c.doux }} />
@@ -61,6 +65,16 @@ export default function EtalEcran() {
           <Pressable onPress={() => partagerWhatsApp(e)} accessibilityRole="button"><T tresGras style={{ color: c.marine }}>Envoyer sur WhatsApp</T></Pressable>
           <Pressable onPress={() => partagerAutre(e)} accessibilityRole="button"><T tresGras style={{ color: c.marine }}>Partager</T></Pressable>
         </View>
+        <AvisEnBref etalId={e.id} note={e.note} nombre={e.avis} onVoir={() => defil.current?.scrollTo({ y: yAvis.current, animated: true })} />
+        {pro ? (
+          // Pour les restaurants et commerces : d'où vient le poisson, la facture, le froid
+          <View style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.ligne, gap: 6 }}>
+            <T tresGras>Pour les professionnels</T>
+            <T><T gras>Zone de pêche :</T> {coteDePeche(e.port)} de la Martinique · {ZONE_CAPTURE}</T>
+            <T><T gras>Facture</T> à chaque achat (PDF), au nom du pêcheur et de Pêche Connect</T>
+            <T><T gras>Chaîne du froid :</T> le pêcheur s’engage à garder le poisson sous glace jusqu’au retrait</T>
+          </View>
+        ) : null}
         {app.sortie(e.id) ? (
           <Pressable onPress={() => router.push({ pathname: '/sortie/[id]', params: { id: e.id } })} accessibilityRole="button" style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 12, backgroundColor: c.doux }}>
             <T><T tresGras>{e.pecheur} est en mer.</T> Réservez sa prochaine pêche avant son retour ›</T>
@@ -151,7 +165,7 @@ export default function EtalEcran() {
           <IcVerrou couleur={c.gris} taille={18} />
           <T gris petit style={{ flex: 1 }}>L’adresse exacte et la messagerie avec {e.pecheur} s’ouvrent après la réservation.</T>
         </View>
-        <ListeAvis etalId={e.id} nombre={e.avis} />
+        <View onLayout={(ev) => { yAvis.current = ev.nativeEvent.layout.y; }}><ListeAvis etalId={e.id} nombre={e.avis} /></View>
       </ScrollView>
       <MonteDuBas visible={nb > 0} style={{ ...st.barre, paddingBottom: 16 + marges.bottom }}>
         <Bouton titre="Voir mon panier" desactive={!nb} onPress={() => router.push('/panier')}

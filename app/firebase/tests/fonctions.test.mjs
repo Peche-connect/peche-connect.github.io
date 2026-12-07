@@ -226,7 +226,13 @@ describe('Besoins des professionnels', () => {
     assert.equal((await lire('pros/' + comptes.pro.uid)).siretNom, 'CHEZ TANTE ARLETTE');
     await compte('pro'); // relire le rôle « pro »
     await assert.rejects(appeler('pro', 'posterDemande', { espece: 'Thon 0696', kg: 15, prixMaxKg: 13, pour: 'Demain' }), /Espèce inconnue/);
-    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 15, prixMaxKg: 13, pour: 'Demain' }), /professionnels/);
+    // précommande d'un particulier : au plus 30 kg, au plus 14 jours à l'avance, jamais de livraison
+    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 50, prixMaxKg: 13, pour: 'Demain' }), /Quantité/);
+    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 3, prixMaxKg: 13, pour: '2099-01-01' }), /Jour invalide/);
+    const pc = await appeler('client', 'posterDemande', { espece: 'Vivaneau', kg: 3, prixMaxKg: 18, pour: 'Demain', livraison: true });
+    const dpc = await lire('demandes/' + pc.id);
+    assert.equal(dpc.particulier, true); assert.equal(dpc.proType, 'Particulier'); assert.equal(dpc.livraison, false);
+    await db.doc('demandes/' + pc.id).update({ statut: 'annulee' });
     const { id } = await appeler('pro', 'posterDemande', { espece: 'Thon jaune', kg: 15, prixMaxKg: 13, pour: 'Demain', note: 'Rappelez au 0696 12 34 56' });
     const dem = await lire('demandes/' + id);
     assert.equal(dem.proRaison, 'Chez Tante Arlette'); assert.ok(!dem.note.includes('0696'), 'note masquée');

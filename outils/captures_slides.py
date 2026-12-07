@@ -49,7 +49,7 @@ async def main():
         await pg.goto(BASE + '/reservations'); await pg.wait_for_timeout(1500); await photo('16-reservations')
         await pg.goto(BASE + '/pesee/R-27'); await pg.wait_for_timeout(1500)
         await pg.get_by_placeholder('6 chiffres', exact=False).fill('482615'); await pg.wait_for_timeout(1500); await photo('17-pesee')
-        await pg.goto(BASE + '/arrivage'); await pg.wait_for_timeout(1200); await clic('Besoins pros', exact=True, s=1500); await photo('18-besoins-pros')
+        await pg.goto(BASE + '/arrivage'); await pg.wait_for_timeout(1200); await clic('Précommandes', exact=True, s=1500); await photo('18-besoins-pros')
         # pro
         await pg.goto(BASE + '/compte'); await pg.wait_for_timeout(1000); await clic('Me déconnecter')
         await pg.get_by_text('Professionnel', exact=True).filter(visible=True).click(); await pg.wait_for_timeout(800); await photo('19-connexion-pro')

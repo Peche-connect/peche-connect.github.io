@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { AVIS_DEMO, ETALS_DEMO, INITIATIONS_DEMO, PORTS, sortiesDemo } from './data/demo';
-const VERSION_DEMO = 6; // à augmenter quand les données de démo changent de forme
-import { distanceKm, FRAIS_LIVRAISON, heure, kg, LIVRAISON_MIN_KG } from './format';
+const VERSION_DEMO = 7; // à augmenter quand les données de démo changent de forme
+import { creneauPrecommande, distanceKm, FRAIS_LIVRAISON, heure, jourIso, kg, LIVRAISON_MIN_KG, nomJour } from './format';
 import { REGLES_ANNULATION } from './annulation';
 import { compterEssai, lireFile, mettreEnFile, nouvelId, perime, retirerDeFile } from './fileAttente';
 import { cleLigne, disponible, libelleLigne, montantBloque, montantPaye, nomBarquette, nomLot, normaliserProduit, sousTotal, stockKg } from './formats';
@@ -79,6 +79,7 @@ const etatInitial = (): Etat => ({
   horloge: MODE_DEMO ? HEURE_DEMO : B.maintenantMartinique(),
   demandes: MODE_DEMO ? [
     { id: 'd1', auteur: 'Chez Tante Arlette', pro: { raison: 'Restaurant Chez Tante Arlette', type: 'Restaurant', siret: '12345678900015', commune: 'Le Robert' }, espece: 'Thon jaune', kg: 15, prixMaxKg: 13, pour: 'Demain', note: 'Livraison avant 10 h si possible', statut: 'ouverte', creeLe: 7 * 60 },
+    { id: 'd3', auteur: 'Karine', espece: 'Langouste', kg: 2, prixMaxKg: 30, pour: jourIso(3), note: 'Pour un anniversaire', statut: 'ouverte', creeLe: 7 * 60 + 40 },
     { id: 'd2', auteur: 'Poissonnerie du Bourg', pro: { raison: 'Poissonnerie du Bourg', type: 'Poissonnerie', siret: '98765432100015', commune: 'Le François' }, espece: 'Vivaneau', kg: 10, prixMaxKg: 16, pour: 'Aujourd’hui', statut: 'ouverte', creeLe: 7 * 60 + 30 },
   ] : [],
   suivis: [],
@@ -274,8 +275,8 @@ function useMagasin() {
 
     // ───────── Demandes des professionnels ─────────
     async posterDemande(d: { espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison'] }) {
-      if (!MODE_DEMO) { const pro = ref.current.session?.pro; if (!pro) return; try { await B.posterDemande(d, pro); await recharger(); } catch (err) { erreur(err); } return; }
-      maj((x) => { if (!x.session?.pro) return x; x.demandes.unshift({ ...d, id: 'd' + Date.now(), auteur: 'Vous', pro: x.session.pro, statut: 'ouverte', creeLe: x.horloge }); return x; });
+      if (!MODE_DEMO) { if (ref.current.session?.role !== 'client') return; try { await B.posterDemande(d); await recharger(); } catch (err) { erreur(err); } return; }
+      maj((x) => { if (x.session?.role !== 'client') return x; x.demandes.unshift({ ...d, livraison: x.session.pro ? d.livraison : undefined, id: 'd' + Date.now(), auteur: 'Vous', pro: x.session.pro, statut: 'ouverte', creeLe: x.horloge }); return x; });
     },
     async annulerDemande(id: string) {
       if (!MODE_DEMO) { try { await B.annulerDemande(id); await recharger(); } catch (err) { erreur(err); } return; }
@@ -288,12 +289,12 @@ function useMagasin() {
         const code = 'R-' + x.prochainCode; x.prochainCode += 1;
         const lignes: LignePanier[] = [{ produitId: 'dem-' + id, espece: d.espece, format: 'kilo', kg: d.kg, prixKg: d.prixMaxKg, preparation: 'Entier', supplementKg: 0 }];
         const client = d.auteur;
-        x.bons.push({ code, etalId, client, pro: d.pro, livraison: d.livraison, lignes, creneau: d.pour === 'Demain' ? 'Demain matin' : 'Aujourd’hui', statut: 'reserve', montantBloque: montantBloque(lignes, d.livraison?.frais ?? 0), creeLe: x.horloge });
+        x.bons.push({ code, etalId, client, pro: d.pro, livraison: d.livraison, lignes, creneau: creneauPrecommande(d.pour), statut: 'reserve', montantBloque: montantBloque(lignes, d.livraison?.frais ?? 0), creeLe: x.horloge });
         d.statut = 'acceptee'; d.etalId = etalId; d.bon = code;
         const cid = etalId + '|' + client;
         x.convs[cid] = x.convs[cid] ?? { id: cid, etalId, client, bon: code, messages: [], luClient: false, luPecheur: true };
         x.convs[cid].bon = code;
-        x.convs[cid].messages.push({ id: 'a' + Date.now(), auteur: 'pecheur', texte: 'Bonjour, je peux vous fournir ' + kg(d.kg) + ' de ' + d.espece.toLowerCase() + ' à ' + d.prixMaxKg.toFixed(2).replace('.', ',') + ' €/kg (' + d.pour.toLowerCase() + ')' + (d.livraison ? ', livré par un chauffeur à votre établissement' : '') + '. Commande ' + code + ' créée.', heure: tic(x) });
+        x.convs[cid].messages.push({ id: 'a' + Date.now(), auteur: 'pecheur', texte: 'Bonjour, je peux vous fournir ' + kg(d.kg) + ' de ' + d.espece.toLowerCase() + ' à ' + d.prixMaxKg.toFixed(2).replace('.', ',') + ' €/kg (' + nomJour(d.pour).toLowerCase() + ')' + (d.livraison ? ', livré par un chauffeur à votre établissement' : '') + '. Commande ' + code + ' créée' + (d.pro ? '' : ' : réglez-la puis venez la chercher au port') + '.', heure: tic(x) });
         x.convs[cid].luClient = false;
         return x;
       });
@@ -732,7 +733,7 @@ function useMagasin() {
     mesBons: () => e.bons.filter((b) => b.client === 'Vous').slice().reverse(),
     mesDemandes: () => e.demandes.filter((d) => d.auteur === 'Vous'),
     // un pro ne voit pas ses propres besoins ici ; en démo, le pêcheur voit aussi ceux publiés depuis ce téléphone
-    demandesOuvertes: () => e.demandes.filter((d) => d.statut === 'ouverte' && !(e.session?.pro && d.auteur === 'Vous')),
+    demandesOuvertes: () => e.demandes.filter((d) => d.statut === 'ouverte' && !(e.session?.role === 'client' && d.auteur === 'Vous')),
     bonsPecheur: (etalId?: string) => e.bons.filter((b) => b.etalId === etalId && b.statut !== 'a_payer' && b.statut !== 'annule'),
     sortie: (etalId?: string) => e.sorties.find((s) => s.etalId === etalId && s.statut === 'annoncee'),
     sortiesOuvertes: () => e.sorties.filter((s) => s.statut === 'annoncee' && s.etalId !== e.session?.etalId),

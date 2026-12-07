@@ -126,3 +126,8 @@ export const INITIATIONS_DEMO: Initiation[] = [
     titre: 'Découverte de la pêche côtière', description: 'Une sortie courte le long de la côte nord : filets, lignes de fond et explications sur les règles (espèces protégées, périodes de fermeture du lambi et de la langouste).',
     duree: '2 h 30', quand: 'Le dimanche matin', places: 4, prixPersonne: 45, ageMin: 8, actif: true },
 ];
+
+// Côte où pêche un port (affiché aux pros : « zone de pêche »). Approximation à faire confirmer.
+const PORTS_CARAIBE = ['Le Prêcheur', 'Saint-Pierre', 'Le Carbet', 'Belle-Fontaine', 'Case-Pilote', 'Fond Lahaye', 'Fort-de-France', 'Le Lamentin', 'Ducos',
+  'Les Trois-Îlets', 'Les Anses-d’Arlet', 'Le Diamant', 'Sainte-Luce', 'Le Marin', 'Sainte-Anne'];
+export const coteDePeche = (port: string) => PORTS_CARAIBE.includes(port) ? 'côte caraïbe' : 'côte atlantique';

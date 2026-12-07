@@ -22,7 +22,7 @@ export default function OngletsPecheur() {
     }}>
       <Tabs.Screen name="arrivage" options={{ title: 'Arrivage', tabBarIcon: ({ color }) => <IcArrivage couleur={color} /> }} />
       <Tabs.Screen name="reservations" options={{ title: 'Réservations', tabBarBadge: aPreparer || undefined, tabBarIcon: ({ color }) => <IcBons couleur={color} /> }} />
-      <Tabs.Screen name="besoins" options={{ title: 'Besoins pros', tabBarBadge: besoins || undefined, tabBarIcon: ({ color }) => <IcCompte couleur={color} /> }} />
+      <Tabs.Screen name="besoins" options={{ title: 'Précommandes', tabBarBadge: besoins || undefined, tabBarIcon: ({ color }) => <IcCompte couleur={color} /> }} />
       <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarBadge: nonLus || undefined, tabBarIcon: ({ color }) => <IcMessages couleur={color} /> }} />
       <Tabs.Screen name="ventes" options={{ title: 'Ventes', tabBarIcon: ({ color }) => <IcVentes couleur={color} /> }} />
     </Tabs>

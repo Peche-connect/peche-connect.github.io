@@ -61,7 +61,8 @@ export type InfosPro = { raison: string; type: 'Restaurant' | 'Poissonnerie' | '
 export type Livraison = { adresse: string; frais: number };
 
 // Demande d'achat publiée par un professionnel ; un pêcheur peut y répondre
-export type Demande = { id: string; pro: InfosPro; auteur: 'Vous' | string; espece: string; kg: number; prixMaxKg: number; pour: 'Aujourd’hui' | 'Demain'; note?: string; livraison?: Livraison; statut: 'ouverte' | 'acceptee' | 'annulee'; etalId?: string; bon?: string; creeLe: number };
+// pro absent = précommande d'un particulier ; pour = « Aujourd’hui », « Demain » ou une date AAAA-MM-JJ
+export type Demande = { id: string; pro?: InfosPro; auteur: 'Vous' | string; espece: string; kg: number; prixMaxKg: number; pour: string; note?: string; livraison?: Livraison; statut: 'ouverte' | 'acceptee' | 'annulee'; etalId?: string; bon?: string; creeLe: number };
 
 export type Bon = {
   code: string;

@@ -71,6 +71,7 @@ export default function MesBons() {
               </View>
               <T gris petit>{app.resume(b.lignes)}</T>
               <T petit style={{ color: b.statut === 'retire' ? c.vert : c.gris }}>{b.statut === 'annule' ? 'Annulé · ' + (b.montantPaye ? euro(b.montantPaye) + ' débités (absence)' : 'rien débité') : 'Retiré · payé ' + euro(b.montantPaye ?? 0) + (b.rembourse ? ' · remboursé ' + euro(b.rembourse) : '')}</T>
+              {b.statut === 'retire' && !b.avis ? <T tresGras petit style={{ color: c.marine }}>Donner mon avis ›</T> : null}
             </Pressable>
           );
         })}

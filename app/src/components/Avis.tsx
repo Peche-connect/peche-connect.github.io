@@ -53,3 +53,24 @@ export function ListeAvis({ etalId, nombre }: { etalId: string; nombre: number }
     </View>
   );
 }
+
+// En haut de l'étal : la note en grand et le dernier commentaire, pour voir tout de suite ce qu'en pensent les clients
+export function AvisEnBref({ etalId, note, nombre, onVoir }: { etalId: string; note: number; nombre: number; onVoir: () => void }) {
+  const app = useApp();
+  const [dernier, setDernier] = useState<Avis | undefined>();
+  useEffect(() => { let actif = true; app.avisEtal(etalId).then((l) => actif && setDernier(l.find((a) => a.commentaire))); return () => { actif = false; }; }, [etalId, nombre]);
+  if (!nombre) return null;
+  return (
+    <Pressable onPress={onVoir} accessibilityRole="button" accessibilityLabel={'Voir les ' + nombre + ' avis'}
+      style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 14, backgroundColor: c.doux, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <View style={{ alignItems: 'center', minWidth: 58 }}>
+        <T tresGras style={{ fontSize: 24, color: c.marine }}>{String(note).replace('.', ',')}</T>
+        <T gris petit>{nombre} avis</T>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        {dernier ? <T numberOfLines={2}>« {dernier.commentaire} »</T> : <T>Note des clients qui ont retiré leur poisson</T>}
+        <T gris petit>{dernier ? dernier.prenom + ' · achat vérifié · ' : ''}Voir les avis ›</T>
+      </View>
+    </Pressable>
+  );
+}

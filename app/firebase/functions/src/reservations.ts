@@ -254,32 +254,61 @@ export async function ouvrirConversation(etalId: string, pecheurId: string, clie
   await ref.collection('messages').add({ auteurId: message.auteurId ?? null, auteur: message.auteur, texte: message.texte, creeLe: FieldValue.serverTimestamp() });
 }
 
-// Un pro publie un besoin : ses coordonnées viennent de sa fiche (pas de texte libre), note masquée
+// Précommande : un pro (besoin) ou un particulier publie ce qu'il voudrait (espèce, quantité, jour) ;
+// un pêcheur qui l'a répond « Je peux fournir » et le client est prévenu.
+// Coordonnées tirées de la fiche (pas de texte libre), note masquée.
+// Le champ « proId » garde son nom historique : c'est l'auteur, pro ou particulier.
+const MAX_JOURS_PRECOMMANDE = 14;
+export function jourValide(pour: unknown, maintenant = Date.now()): string | null {
+  if (pour === 'Aujourd’hui' || pour === 'Demain') return pour;
+  if (typeof pour !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(pour)) return null;
+  const jour = Date.parse(pour + 'T12:00:00-04:00'); if (Number.isNaN(jour)) return null;
+  const aujourdhui = Date.parse(new Date(maintenant - 4 * 3600e3).toISOString().slice(0, 10) + 'T12:00:00-04:00');
+  const ecart = Math.round((jour - aujourdhui) / 86400e3);
+  return ecart >= 0 && ecart <= MAX_JOURS_PRECOMMANDE ? pour : null;
+}
 export const posterDemande = onCall(APPEL, async (req) => {
   const uid = connecte(req);
   await limiter(uid, 'besoin', 20);
-  const pro = (await db.doc('pros/' + uid).get()).data();
-  if (req.auth?.token.role !== 'pro' || !pro) throw erreur('permission-denied', 'Réservé aux professionnels.');
-  if (pro.siretVerifie !== true) throw erreur('failed-precondition', pro.siretStatut === 'ferme' ? 'Votre établissement est fermé selon le répertoire des entreprises : contactez-nous.' : 'Votre SIRET est en cours de vérification : réessayez un peu plus tard.');
+  const role = req.auth?.token.role;
+  if (role !== 'pro' && role !== 'client') throw erreur('permission-denied', 'Réservé aux clients et aux professionnels.');
+  let auteur: { proRaison: string; proType: string; proCommune: string; particulier?: true };
+  let maxKg = 1000; let maxOuvertes = 10;
+  if (role === 'pro') {
+    const pro = (await db.doc('pros/' + uid).get()).data();
+    if (!pro) throw erreur('permission-denied', 'Réservé aux professionnels.');
+    if (pro.siretVerifie !== true) throw erreur('failed-precondition', pro.siretStatut === 'ferme' ? 'Votre établissement est fermé selon le répertoire des entreprises : contactez-nous.' : 'Votre SIRET est en cours de vérification : réessayez un peu plus tard.');
+    auteur = { proRaison: pro.raison, proType: pro.type, proCommune: pro.commune };
+  } else {
+    if (req.auth?.token.email_verified !== true) throw erreur('failed-precondition', 'Confirmez votre adresse e-mail avant de précommander.');
+    const profil = (await db.doc('profils/' + uid).get()).data();
+    if (!profil) throw erreur('failed-precondition', 'Terminez votre inscription avant de précommander.');
+    auteur = { proRaison: String(profil.prenom ?? 'Client').slice(0, 40), proType: 'Particulier', proCommune: String(profil.commune ?? '').slice(0, 60), particulier: true };
+    maxKg = 30; maxOuvertes = 5;
+  }
   const d = (req.data ?? {}) as { espece?: string; kg?: number; prixMaxKg?: number; pour?: string; note?: string; livraison?: boolean };
   const espece = especeConnue(d.espece);
   const kg = Math.round(Number(d.kg) * 10) / 10; const prixMaxKg = Math.round(Number(d.prixMaxKg) * 100) / 100;
   if (!espece) throw erreur('invalid-argument', 'Espèce inconnue.');
-  if (!(kg > 0 && kg <= 1000) || !(prixMaxKg > 0 && prixMaxKg < 500)) throw erreur('invalid-argument', 'Quantité ou prix invalide.');
-  if (d.pour !== 'Aujourd’hui' && d.pour !== 'Demain') throw erreur('invalid-argument', 'Jour invalide.');
+  if (!(kg > 0 && kg <= maxKg) || !(prixMaxKg > 0 && prixMaxKg < 500)) throw erreur('invalid-argument', 'Quantité ou prix invalide.');
+  const pour = jourValide(d.pour);
+  if (!pour) throw erreur('invalid-argument', 'Jour invalide (au plus ' + MAX_JOURS_PRECOMMANDE + ' jours à l’avance).');
   const note = normaliser(d.note).slice(0, 300);
   const r = await reglages();
   const id = await db.runTransaction(async (t) => {
     const ouvertes = await t.get(db.collection('demandes').where('proId', '==', uid).where('statut', '==', 'ouverte'));
-    if (ouvertes.size >= 10) throw erreur('resource-exhausted', 'Vous avez déjà 10 besoins ouverts : annulez-en un d’abord.');
+    if (ouvertes.size >= maxOuvertes) throw erreur('resource-exhausted', 'Vous avez déjà ' + maxOuvertes + ' précommandes ouvertes : annulez-en une d’abord.');
     const ref = db.collection('demandes').doc();
-    t.set(ref, { proId: uid, proRaison: pro.raison, proType: pro.type, proCommune: pro.commune, espece, kg, prixMaxKg, pour: d.pour,
-      ...(note ? { note: masquerNumeros(note).texte } : {}), livraison: d.livraison === true && kg >= r.livraisonMinKg,
+    t.set(ref, { proId: uid, ...auteur, espece, kg, prixMaxKg, pour,
+      ...(note ? { note: masquerNumeros(note).texte } : {}), livraison: role === 'pro' && d.livraison === true && kg >= r.livraisonMinKg,
       statut: 'ouverte', creeLe: FieldValue.serverTimestamp() });
     return ref.id;
   });
   return { id };
 });
+
+const creneauDe = (pour: string) => pour === 'Demain' ? 'Demain matin' : pour === 'Aujourd’hui' ? 'Aujourd’hui'
+  : 'Le ' + pour.slice(8, 10) + '/' + pour.slice(5, 7);
 
 // Un pêcheur répond « Je peux fournir » au besoin d'un pro : commande créée, à régler par le pro.
 // La messagerie s'ouvre seulement une fois la commande payée.
@@ -296,15 +325,16 @@ export const accepterDemande = onCall(APPEL, async (req) => {
     const dRef = db.doc('demandes/' + id); const d = (await t.get(dRef)).data();
     if (!d || d.statut !== 'ouverte') throw erreur('already-exists', 'Ce besoin a déjà été pris par un autre pêcheur.');
     if (d.proId === uid) throw erreur('failed-precondition', 'Vous ne pouvez pas répondre à votre propre besoin.');
-    const pro = (await t.get(db.doc('pros/' + d.proId))).data();
-    if (!pro) throw erreur('failed-precondition', 'Ce professionnel n’est plus inscrit.');
+    const pro = d.particulier ? undefined : (await t.get(db.doc('pros/' + d.proId))).data();
+    const profil = d.particulier ? (await t.get(db.doc('profils/' + d.proId))).data() : undefined;
+    if (d.particulier ? !profil : !pro) throw erreur('failed-precondition', 'Ce client n’est plus inscrit.');
     const lignes: LigneBon[] = [{ produitId: null, espece: d.espece, format: 'kilo', kg: d.kg, prixKg: d.prixMaxKg, preparation: 'Entier', supplementKg: 0 }];
-    const livraison = d.livraison === true && d.kg >= r.livraisonMinKg ? { adresse: pro.adresse || (pro.raison + ', ' + pro.commune), frais: r.fraisLivraison } : null;
+    const livraison = pro && d.livraison === true && d.kg >= r.livraisonMinKg ? { adresse: pro.adresse || (pro.raison + ', ' + pro.commune), frais: r.fraisLivraison } : null;
     const code = await prochainCode(t);
     t.set(db.doc('bons/' + code), {
-      code, origine: 'demande', etalId: uid, pecheurId: uid, clientId: d.proId, clientPrenom: pro.raison,
-      pro: { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune }, livraison, chauffeurId: null, lignes,
-      creneau: d.pour === 'Demain' ? 'Demain matin' : 'Aujourd’hui', statut: 'en_attente_paiement',
+      code, origine: 'demande', etalId: uid, pecheurId: uid, clientId: d.proId, clientPrenom: pro ? pro.raison : String(profil?.prenom ?? d.proRaison),
+      pro: pro ? { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune } : null, livraison, chauffeurId: null, lignes,
+      creneau: creneauDe(String(d.pour)), statut: 'en_attente_paiement',
       montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0), montantPaye: null, commission: null,
       creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null,
       ...ajouterEtape(t, code, undefined, 'commande_creee', { uid, role: 'pecheur' }, { besoin: id, kg: d.kg, montantBloque: montantBloque(r, lignes, livraison?.frais ?? 0) }),
