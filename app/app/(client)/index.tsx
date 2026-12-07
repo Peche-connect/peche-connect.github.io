@@ -43,6 +43,10 @@ export default function Accueil() {
   const autres = accueilPlein && montrerRecents ? liste.filter((x) => !app.frais(x)) : liste;
   const initiations = app.initiationsOuvertes();
   const favoris = app.e.etals.filter((x) => app.e.favoris.includes(x.id));
+  // « Mes poissons préférés » arrivés aujourd'hui (encore disponibles)
+  const aimes = app.e.suivis;
+  const mesPoissons = aimes.length ? liste.filter((x) => x.produits.some((p) => aimes.includes(p.espece) && disponible(p))) : [];
+  const lesquels = (x: typeof liste[number]) => [...new Set(x.produits.filter((p) => aimes.includes(p.espece) && disponible(p)).map((p) => p.espece))].join(', ');
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.fond }}>
@@ -96,6 +100,13 @@ export default function Accueil() {
           <Vide titre="Aucun étal ne correspond" texte="Essayez un autre poisson ou effacez la recherche." action="Tout afficher" onAction={() => { setFiltre('Tout'); setQ(''); }} />
         ) : (
           <>
+            {filtre === 'Tout' && !q && mesPoissons.length ? (
+              <View style={{ gap: 10 }}>
+                <T tresGras style={st.h2}>Vos poissons préférés sont arrivés</T>
+                <T gris numberOfLines={2} style={{ paddingHorizontal: 16, marginTop: -6 }}>{mesPoissons.slice(0, 2).map((x) => lesquels(x) + ' chez ' + x.pecheur).join(' · ')}</T>
+                {rangee(mesPoissons)}
+              </View>
+            ) : null}
             {filtre === 'Tout' && !q && favoris.length ? (
               <View style={{ gap: 10 }}>
                 <T tresGras style={st.h2}>Mes pêcheurs</T>
