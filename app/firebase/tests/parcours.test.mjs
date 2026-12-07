@@ -135,6 +135,8 @@ describe('Parcours complet en mode réel', () => {
     await pecheur.goto(SITE + '/');
     await pecheur.getByText('Réservations', { exact: true }).last().click();
     await voir(pecheur, code, 20000);
+    // on recharge : l'écran des réservations (qui affiche aussi « Sophie ») ne reste pas dessous
+    await pecheur.goto(SITE + '/');
     await pecheur.getByText('Messages', { exact: true }).last().click();
     await pecheur.getByText('Sophie', { exact: true }).filter({ visible: true }).first().click({ timeout: 20000 });
     await voir(pecheur, 'j’arrive vers 9 h');
