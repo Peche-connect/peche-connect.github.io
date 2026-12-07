@@ -317,8 +317,9 @@ function useMagasin() {
         const et = x.etals.find((t) => t.id === etalId)!; const pr = et.produits.find((p) => p.id === produitId)!;
         q = Math.max(0, Math.min(pr.dispoKg, Math.round(q * 10) / 10));
         if (!x.panier || x.panier.etalId !== etalId) x.panier = { etalId, lignes: [] };
-        let l = x.panier.lignes.find((y) => y.produitId === produitId);
         const pk = pr.preparations.find((y) => y.nom === coupe) ?? pr.preparations[0];
+        // une ligne par façon (entier, en filets, en darnes…) du même poisson
+        let l = x.panier.lignes.find((y) => y.produitId === produitId && (!pk || y.preparation === pk.nom));
         if (!l && q > 0) { l = { produitId, espece: pr.espece, engin: pr.engin, format: 'kilo', kg: 0, prixKg: pr.prixKg, preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 }; x.panier.lignes.push(l); }
         if (l) l.kg = q;
         x.panier.lignes = x.panier.lignes.filter((y) => y.kg > 0 || (y.nombre ?? 0) > 0);
@@ -732,7 +733,7 @@ function useMagasin() {
     depuis: (t: Etal) => { const d = e.horloge - t.debarque; if (d < 0 || d > 20 * 60) return 'hier ou avant'; return d < 60 ? 'il y a ' + d + ' min' : 'il y a ' + Math.floor(d / 60) + ' h' + (d % 60 ? ' ' + String(d % 60).padStart(2, '0') : ''); },
     km: (t: Etal) => distanceKm(PORTS[e.commune] ?? PORTS['Le Robert'], PORTS[t.port] ?? PORTS['Le Robert']),
     minPrix: (t: Etal) => { const d = t.produits.filter((p) => disponible(p) && p.format !== 'lot'); return d.length ? Math.min(...d.map((p) => p.prixKg)) : null; },
-    kgPanier: (etalId: string, produitId: string) => (e.panier?.etalId === etalId ? e.panier.lignes.find((l) => l.produitId === produitId)?.kg ?? 0 : 0),
+    kgPanier: (etalId: string, produitId: string, coupe?: string) => (e.panier?.etalId === etalId ? e.panier.lignes.find((l) => l.produitId === produitId && (!coupe || l.preparation === coupe))?.kg ?? 0 : 0),
     nombrePanier: (etalId: string, produitId: string) => (e.panier?.etalId === etalId ? e.panier.lignes.find((l) => l.produitId === produitId)?.nombre ?? 0 : 0),
     pieceDansPanier: (etalId: string, produitId: string, pieceId: string) => !!(e.panier?.etalId === etalId && e.panier.lignes.some((l) => l.produitId === produitId && l.pieceId === pieceId)),
     creneaux: creneauxDe,

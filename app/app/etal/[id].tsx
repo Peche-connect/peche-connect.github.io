@@ -6,7 +6,8 @@ import { IcVerrou } from '../../src/components/icones';
 import { Bouton, Chip, Feuille, Pastille, Prix, Rond, Stepper, T, Vide, s } from '../../src/components/ui';
 import { euro, heure, kg } from '../../src/format';
 import { mentionsObligatoires } from '../../src/data/especes';
-import { coupesPossibles, disponible, offre, sousTotal } from '../../src/formats';
+import { coupesPossibles, disponible, nomLot, offre, sousTotal } from '../../src/formats';
+import type { Preparation, Produit } from '../../src/types';
 import { AvisEnBref, ListeAvis } from '../../src/components/Avis';
 import { coteDePeche, ileDe } from '../../src/data/demo';
 import { ZONE_CAPTURE } from '../../src/data/especes';
@@ -25,18 +26,13 @@ export default function EtalEcran() {
   const e = app.etal(id);
   const { grand } = useGrille();
   const marges = useSafeAreaInsets();
-  const [reglage, setReglage] = useState<{ produitId: string; kg: number } | null>(null);
-  const [coupes, setCoupes] = useState<Record<string, string>>({}); // coupe choisie avant l'ajout au panier
+  const [reglage, setReglage] = useState<{ produitId: string; kg: number; coupe?: string } | null>(null);
   if (!e) return <SafeAreaView style={{ flex: 1 }}><Vide titre="Étal introuvable" texte="Il n’est peut-être plus en ligne aujourd’hui." action="Retour à l’accueil" onAction={() => router.replace('/(client)')} /></SafeAreaView>;
 
   const suivi = app.e.favoris.includes(e.id); // pêcheur favori : alerte à chaque arrivage ou sortie
   const autre = app.e.panier && app.e.panier.etalId !== e.id;
   const nb = app.e.panier?.etalId === e.id ? app.e.panier.lignes.length : 0;
   const pro = !!app.e.session?.pro;
-  const pas = (produitId: string, signe: 1 | -1, pasKg = 0.5) => {
-    const q = app.kgPanier(e.id, produitId);
-    app.reglerKg(e.id, produitId, q === 0 && signe > 0 ? 1 : q + (pro ? Math.max(1, pasKg) : pasKg) * signe, coupes[produitId]);
-  };
   const prodReglage = reglage ? e.produits.find((p) => p.id === reglage.produitId) : undefined;
 
   return (
@@ -99,79 +95,21 @@ export default function EtalEcran() {
           </View>
         ) : null}
         <T tresGras style={{ fontSize: 19, paddingHorizontal: 16, marginBottom: 10 }}>La pêche du jour</T>
-        <View style={[{ paddingHorizontal: 16, gap: 12 }, grand && { flexDirection: 'row', flexWrap: 'wrap' }]}>
-        {e.produits.map((p, i) => {
-          const dispo = disponible(p), o = offre(p);
-          const plus = (label: string, onPress: () => void) => (
-            <Pressable accessibilityLabel={label} onPress={onPress} style={{ height: 42, borderRadius: 21, paddingHorizontal: 16, flexDirection: 'row', gap: 6, backgroundColor: c.marine, alignItems: 'center', justifyContent: 'center' }}>
-              <T tresGras style={{ color: '#fff', fontSize: 20, lineHeight: 22 }}>+</T><T tresGras style={{ color: '#fff' }}>Ajouter</T>
-            </Pressable>
-          );
-          let action: React.ReactNode = null;
-          if (dispo && !autre) {
-            if (p.format === 'kilo') {
-              const q = app.kgPanier(e.id, p.id);
-              action = q ? <Rebond cle={q}><Stepper valeur={kg(q)} onMoins={() => pas(p.id, -1, p.pasKg)} onPlus={() => pas(p.id, 1, p.pasKg)} onValeur={() => setReglage({ produitId: p.id, kg: q })} /></Rebond>
-                : plus('Ajouter ' + p.espece, () => pas(p.id, 1, p.pasKg));
-            } else if (p.format === 'portion' || p.format === 'lot') {
-              const n = app.nombrePanier(e.id, p.id);
-              action = n ? <Rebond cle={n}><Stepper valeur={String(n)} onMoins={() => app.reglerNombre(e.id, p.id, n - 1)} onPlus={() => app.reglerNombre(e.id, p.id, n + 1)} /></Rebond>
-                : plus('Ajouter ' + p.espece + (p.format === 'portion' ? ' en barquette' : ' en lot'), () => app.reglerNombre(e.id, p.id, 1));
-            }
-          }
-          const lignesP = app.e.panier?.etalId === e.id ? app.e.panier.lignes.filter((l) => l.produitId === p.id) : [];
-          const dansPanier = lignesP.length > 0;
-          // coupe : celle du panier, sinon celle choisie, sinon la première proposée par le pêcheur
-          const coupesP = coupesPossibles(p);
-          // un seul choix de découpe (ex. « En filets ») : il va dans le titre, « Vivaneau en filets »
-          const decoupeSeule = p.format === 'kilo' && coupesP.length === 1 && /^En /.test(coupesP[0].nom);
-          const coupe = lignesP[0]?.preparation ?? coupes[p.id] ?? coupesP[0]?.nom ?? p.preparations[0]?.nom;
-          const choixCoupe = (p.format === 'kilo' || p.format === 'piece') && coupesP.length > 1 && dispo && !autre;
-          return (
-            <Apparition key={p.id} delai={Math.min(i, 6) * 80} style={grand ? { width: '48.9%' } : undefined}>
-              <View style={[st.carte, dansPanier && st.carteChoisie, { opacity: dispo ? 1 : 0.5 }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <T tresGras style={{ fontSize: 21, lineHeight: 25 }}>{p.espece}{p.format === 'portion' && p.portion ? ' · ' + p.portion.type.toLowerCase() : p.format === 'piece' && p.espece !== 'Langouste' ? ' entier' : decoupeSeule ? ' ' + coupesP[0].nom.toLowerCase() : ''}</T>
-                    {(choixCoupe && p.format === 'kilo') || decoupeSeule ? null : <T gris petit>{o.detail}</T>}
-                  </View>
-                  <Rebond cle={coupe ?? ''}><Prix texte={choixCoupe || decoupeSeule ? euro(p.prixKg + (p.preparations.find((y) => y.nom === coupe)?.supplementKg ?? 0)) + '/kg' : o.prix} style={{ fontSize: 16 }} /></Rebond>
-                </View>
-                <T gris style={{ fontSize: 12 }}>{mentionsObligatoires(p.espece, p.engin)}</T>
-                {choixCoupe ? (
-                  <View style={{ gap: 6 }}>
-                    <T gras petit>Choisissez la coupe</T>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                      {coupesP.map((pp) => (
-                        <Chip key={pp.nom} actif={coupe === pp.nom} titre={pp.nom + ' · ' + euro(p.prixKg + pp.supplementKg) + '/kg'}
-                          onPress={() => { setCoupes({ ...coupes, [p.id]: pp.nom }); if (dansPanier) app.choisirCoupe(e.id, p.id, pp.nom); }} />
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 44 }}>
-                  {dansPanier ? (
-                    <Rebond cle={sousTotal(lignesP)} style={{ flexShrink: 1 }}>
-                      <T tresGras style={{ color: c.marine }}>Dans le panier · ≈ {euro(sousTotal(lignesP))}</T>
-                    </Rebond>
-                  ) : <T tresGras petit style={{ color: !dispo ? c.alerte : c.vert }}>{!dispo ? 'Épuisé' : o.reste + ' dispo'}</T>}
-                  {action}
-                </View>
-                {p.format === 'piece' && dispo && !autre ? (
-                  <View style={{ gap: 6 }}>
-                    <T gris petit>Choisissez votre poisson (poids approximatif, payé au poids réel) :</T>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                      {(p.pieces ?? []).map((x) => {
-                        const pris = app.pieceDansPanier(e.id, p.id, x.id);
-                        return <Chip key={x.id} titre={(pris ? '✓ ' : '') + '~' + kg(x.poidsKg) + ' · ≈ ' + euro(x.poidsKg * p.prixKg)} actif={pris} onPress={() => app.basculerPiece(e.id, p.id, x.id, coupe)} />;
-                      })}
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-            </Apparition>
-          );
-        })}
+        {/* Une rubrique par poisson (« Vivaneau »), puis une ligne par façon de le vendre :
+            entier ou écaillé et vidé = au poisson (on choisit son poisson), filets / darnes / tranches = au poids précis */}
+        <View style={[{ paddingHorizontal: 16, gap: 14 }, grand && { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start' }]}>
+        {especesDe(e.produits).map(([espece, produits], i) => (
+          <Apparition key={espece} delai={Math.min(i, 6) * 80} style={grand ? { width: '48.9%' } : undefined}>
+            <View style={st.rubrique}>
+              <T tresGras style={{ fontSize: 23, lineHeight: 27 }}>{espece}</T>
+              <T gris style={{ fontSize: 12, marginTop: 2 }}>{mentionsObligatoires(espece, produits[0].engin)}</T>
+              {produits.flatMap((p) => facons(p).map((f) => ({ p, f }))).map(({ p, f }, k) => (
+                <LigneFacon key={p.id + '~' + (f?.nom ?? '')} premiere={k === 0} etalId={e.id} p={p} facon={f} bloque={!!autre} pro={pro}
+                  onReglage={(q) => setReglage({ produitId: p.id, kg: q, coupe: f?.nom })} />
+              ))}
+            </View>
+          </Apparition>
+        ))}
         </View>
         <View style={{ flexDirection: 'row', gap: 10, padding: 16, marginTop: 8, borderTopWidth: 1, borderTopColor: c.ligne }}>
           <IcVerrou couleur={c.gris} taille={18} />
@@ -185,10 +123,10 @@ export default function EtalEcran() {
           droite={<Rebond cle={nb ? sousTotal(app.e.panier!.lignes) : 0}><T tresGras style={{ color: '#fff' }}>env. {euro(nb ? sousTotal(app.e.panier!.lignes) : 0)}</T></Rebond>} />
       </MonteDuBas>
 
-      <Feuille visible={!!reglage && !!prodReglage} onFermer={() => setReglage(null)} titre={prodReglage?.espece ?? ''}>
+      <Feuille visible={!!reglage && !!prodReglage} onFermer={() => setReglage(null)} titre={(prodReglage?.espece ?? '') + (reglage?.coupe ? ' · ' + reglage.coupe.toLowerCase() : '')}>
         {reglage && prodReglage ? (
           <View style={{ gap: 14 }}>
-            <T gris>{euro(prodReglage.prixKg)}/kg · {kg(prodReglage.dispoKg)} disponibles · vous payez le poids réel pesé</T>
+            <T gris>{euro(prodReglage.prixKg + (prodReglage.preparations.find((y) => y.nom === reglage.coupe)?.supplementKg ?? 0))}/kg · {kg(prodReglage.dispoKg)} disponibles · vous payez le poids réel pesé</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
               <Pressable onPress={() => setReglage({ ...reglage, kg: Math.max(0, Math.round((reglage.kg - 0.1) * 10) / 10) })} style={{ width: 76, height: 56, borderRadius: 16, backgroundColor: c.doux, alignItems: 'center', justifyContent: 'center' }}><T tresGras>−100 g</T></Pressable>
               <View style={{ alignItems: 'center', minWidth: 120 }}>
@@ -200,7 +138,7 @@ export default function EtalEcran() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
               {(pro ? [1, 2, 5, 10, 20] : [0.5, 1, 1.5, 2, 3, 5]).filter((x) => x <= prodReglage.dispoKg).map((x) => <Chip key={x} titre={x < 1 ? '500 g' : kg(x)} actif={Math.abs(reglage.kg - x) < 0.01} onPress={() => setReglage({ ...reglage, kg: x })} />)}
             </View>
-            <Bouton titre={reglage.kg > 0 ? 'Valider ' + kg(reglage.kg) : 'Retirer du panier'} onPress={() => { app.reglerKg(e.id, reglage.produitId, reglage.kg); setReglage(null); }} />
+            <Bouton titre={reglage.kg > 0 ? 'Valider ' + kg(reglage.kg) : 'Retirer du panier'} onPress={() => { app.reglerKg(e.id, reglage.produitId, reglage.kg, reglage.coupe); setReglage(null); }} />
           </View>
         ) : null}
       </Feuille>
@@ -208,7 +146,89 @@ export default function EtalEcran() {
   );
 }
 
+
+// Les poissons de l'étal regroupés par espèce, dans l'ordre où le pêcheur les a mis
+function especesDe(produits: Produit[]) {
+  const m = new Map<string, Produit[]>();
+  produits.forEach((p) => m.set(p.espece, [...(m.get(p.espece) ?? []), p]));
+  return [...m.entries()];
+}
+// Les façons de vendre un produit : chaque coupe au kilo et à la pièce, une seule ligne pour les barquettes et les lots
+const facons = (p: Produit): (Preparation | undefined)[] => {
+  if (p.format === 'portion' || p.format === 'lot') return [undefined];
+  const cs = coupesPossibles(p);
+  return cs.length ? cs : [undefined];
+};
+
+function LigneFacon({ etalId, p, facon, bloque, pro, premiere, onReglage }: { etalId: string; p: Produit; facon?: Preparation; bloque: boolean; pro: boolean; premiere: boolean; onReglage: (kg: number) => void }) {
+  const app = useApp();
+  const dispo = disponible(p);
+  const prixKg = p.prixKg + (facon?.supplementKg ?? 0);
+  const lignes = app.e.panier?.etalId === etalId ? app.e.panier.lignes.filter((l) => l.produitId === p.id && (!facon || l.preparation === facon.nom)) : [];
+  const nom = p.format === 'portion' && p.portion ? 'Barquettes de ' + p.portion.type.toLowerCase()
+    : p.format === 'lot' && p.lot ? 'Le ' + nomLot(p.lot)
+    : facon?.nom ?? 'Entier';
+  const detail = p.format === 'piece' ? 'Au poisson · payé au poids réel'
+    : p.format === 'kilo' ? 'Au poids, à 100 g près · ' + kg(p.dispoKg) + ' dispo'
+    : offre(p).detail;
+  const prix = p.format === 'lot' && p.lot ? euro(p.lot.prix) : euro(prixKg) + '/kg';
+  const plus = (label: string, onPress: () => void) => (
+    <Pressable accessibilityLabel={label} onPress={onPress} style={st.plus}>
+      <T tresGras style={{ color: '#fff', fontSize: 18, lineHeight: 20 }}>+</T><T tresGras style={{ color: '#fff' }}>Ajouter</T>
+    </Pressable>
+  );
+  let action: React.ReactNode = null;
+  if (dispo && !bloque) {
+    if (p.format === 'kilo') {
+      const q = app.kgPanier(etalId, p.id, facon?.nom);
+      const pasKg = pro ? Math.max(1, p.pasKg ?? 0.5) : p.pasKg ?? 0.5;
+      const regler = (signe: 1 | -1) => app.reglerKg(etalId, p.id, q === 0 && signe > 0 ? 1 : q + pasKg * signe, facon?.nom);
+      action = q ? <Rebond cle={q}><Stepper valeur={kg(q)} onMoins={() => regler(-1)} onPlus={() => regler(1)} onValeur={() => onReglage(q)} /></Rebond>
+        : plus('Ajouter ' + p.espece + ' ' + nom.toLowerCase(), () => regler(1));
+    } else if (p.format === 'portion' || p.format === 'lot') {
+      const n = app.nombrePanier(etalId, p.id);
+      action = n ? <Rebond cle={n}><Stepper valeur={String(n)} onMoins={() => app.reglerNombre(etalId, p.id, n - 1)} onPlus={() => app.reglerNombre(etalId, p.id, n + 1)} /></Rebond>
+        : plus('Ajouter ' + p.espece + ' ' + nom.toLowerCase(), () => app.reglerNombre(etalId, p.id, 1));
+    }
+  }
+  // à la pièce : les poissons encore libres (ceux pris avec une autre façon n'apparaissent pas ici)
+  const pieces = p.format === 'piece' ? (p.pieces ?? []).filter((x) => {
+    const l = app.e.panier?.etalId === etalId ? app.e.panier.lignes.find((y) => y.produitId === p.id && y.pieceId === x.id) : undefined;
+    return !l || !facon || l.preparation === facon.nom;
+  }) : [];
+  return (
+    <View style={[st.facon, !premiere && st.faconSep, { opacity: dispo ? 1 : 0.5 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flex: 1, gap: 1 }}>
+          <T tresGras style={{ fontSize: 17 }}>{nom}</T>
+          <T gris petit>{!dispo ? 'Épuisé' : detail}</T>
+        </View>
+        <Prix texte={prix} style={{ fontSize: 15 }} />
+      </View>
+      {action || lignes.length ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: lignes.length ? 'space-between' : 'flex-end', gap: 10 }}>
+          {lignes.length ? <Rebond cle={sousTotal(lignes)} style={{ flexShrink: 1 }}><T tresGras style={{ color: c.marine }}>Dans le panier · ≈ {euro(sousTotal(lignes))}</T></Rebond> : null}
+          {action}
+        </View>
+      ) : null}
+      {p.format === 'piece' && dispo && !bloque && pieces.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {pieces.map((x) => {
+            const pris = lignes.some((l) => l.pieceId === x.id);
+            return <Chip key={x.id} titre={(pris ? '✓ ' : '') + '~' + kg(x.poidsKg) + ' · ≈ ' + euro(x.poidsKg * prixKg)} actif={pris}
+              onPress={() => app.basculerPiece(etalId, p.id, x.id, facon?.nom)} />;
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const st = StyleSheet.create({
+  rubrique: { borderWidth: 1, borderColor: c.ligne, borderRadius: 18, padding: 16, paddingBottom: 6 },
+  facon: { paddingVertical: 12, gap: 10 },
+  faconSep: { borderTopWidth: 1, borderTopColor: c.ligne },
+  plus: { height: 40, borderRadius: 20, paddingHorizontal: 16, flexDirection: 'row', gap: 6, backgroundColor: c.marine, alignItems: 'center', justifyContent: 'center' },
   fond: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   carte: { borderWidth: 1, borderColor: c.ligne, borderRadius: 18, padding: 16, gap: 10, backgroundColor: '#fff' },
   carteChoisie: { borderColor: c.marine, borderWidth: 2, padding: 15 },

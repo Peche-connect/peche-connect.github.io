@@ -73,7 +73,9 @@ export const montantBloque = (lignes: LignePanier[], livraison = 0) =>
   arrondi(arrondi(lignes.filter(pesable).reduce((t, l) => t + valeur(l), 0) * (1 + MARGE_EMPREINTE) + lignes.filter((l) => !pesable(l)).reduce((t, l) => t + valeur(l), 0) + FRAIS_SERVICE) + livraison);
 export const montantPaye = (lignes: LignePanier[], livraison = 0) => arrondi(sousTotal(lignes) + FRAIS_SERVICE + livraison);
 
-export const cleLigne = (l: { produitId: string; pieceId?: string }) => (l.pieceId ? l.produitId + '#' + l.pieceId : l.produitId);
+// une ligne par poisson précis, ou (au kilo) une ligne par façon : « Thazard en darnes » et « Thazard en tranches » sont deux lignes
+export const cleLigne = (l: { produitId: string; pieceId?: string; format?: string; preparation?: string }) =>
+  (l.pieceId ? l.produitId + '#' + l.pieceId : l.format === 'kilo' && l.preparation ? l.produitId + '~' + l.preparation : l.produitId);
 
 // Texte d'une ligne : « Dorade coryphène entière ~4 kg, sans tête », « 2 barquettes de filets ~500 g »…
 export function libelleLigne(l: LignePanier) {

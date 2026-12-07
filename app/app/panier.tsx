@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bouton, Chip, EnTete, Feuille, Ligne, T, Vide } from '../src/components/ui';
-import { euro, FRAIS_LIVRAISON, FRAIS_SERVICE, LIVRAISON_MIN_KG } from '../src/format';
+import { euro, kg, FRAIS_LIVRAISON, FRAIS_SERVICE, LIVRAISON_MIN_KG } from '../src/format';
+import type { LignePanier } from '../src/types';
 import { cleLigne, libelleLigne, montantBloque, pesable, sousTotal, valeur } from '../src/formats';
 import { MODE_DEMO, useApp } from '../src/store';
 import { couleurs as c } from '../src/theme';
@@ -46,7 +47,7 @@ export default function PanierEcran() {
       <ScrollView>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, margin: 16, marginBottom: 4, padding: 12, borderRadius: 14, backgroundColor: c.doux }}>
           <Image source={require('../assets/personnage/hd/barquette.png')} style={{ width: 62, height: 78 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-          <T gris style={{ flex: 1 }}>Entier, en tranches ou en filets : le pêcheur prépare votre poisson à la demande.</T>
+          <T gris style={{ flex: 1 }}>Entier, vidé, en filets ou en darnes : le pêcheur prépare votre poisson comme vous l’avez choisi sur son étal.</T>
         </View>
         {p.lignes.map((l) => {
           const pr = e.produits.find((x) => x.id === l.produitId)!;
@@ -54,7 +55,7 @@ export default function PanierEcran() {
           return (
             <View key={cle} style={{ padding: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: c.ligne }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <T tresGras style={{ flex: 1 }}>{libelleLigne(l)}</T>
+                <T tresGras style={{ flex: 1 }}>{titreLigne(l)}</T>
                 <T tresGras>{(pesable(l) ? '≈ ' : '') + euro(valeur(l))}</T>
               </View>
               {l.format === 'piece' && pr.teteAuChoix ? (
@@ -63,11 +64,7 @@ export default function PanierEcran() {
                   <Chip titre="Sans la tête" actif={l.tete === 'sans'} onPress={() => app.choisirTete(cle, 'sans')} />
                 </View>
               ) : null}
-              {(l.format === 'kilo' || l.format === 'piece' || !l.format) && pr.preparations.length > 1 ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {pr.preparations.map((pp) => <Chip key={pp.nom} titre={pp.nom + ' · ' + euro(l.prixKg + pp.supplementKg) + '/kg'} actif={l.preparation === pp.nom} onPress={() => app.choisirPreparation(cle, pp.nom)} />)}
-                </View>
-              ) : <T gris petit>{l.format === 'lot' ? 'Prix fixe, sans pesée' : l.format === 'portion' ? 'Déjà préparé, payé au poids réel' : l.preparation}</T>}
+              <T gris petit>{l.format === 'lot' ? 'Prix fixe, sans pesée' : l.format === 'portion' ? 'Déjà préparé, payé au poids réel' : euro(l.prixKg + l.supplementKg) + '/kg'}</T>
               {l.format === 'piece' ? <T gris petit>Poids approximatif : vous payez le poids réel à la pesée.</T> : null}
             </View>
           );
@@ -125,3 +122,11 @@ export default function PanierEcran() {
 function Ligne2({ a, b, fort }: { a: string; b: string; fort?: boolean }) {
   return <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T tresGras={fort}>{a}</T><T tresGras={fort}>{b}</T></View>;
 }
+
+// « Vivaneau en filets · 1 kg », « Vivaneau écaillé et vidé · 1 poisson ~1,5 kg » : la façon choisie sur l'étal
+function titreLigne(l: LignePanier) {
+  if (l.format !== 'kilo' && l.format !== 'piece') return libelleLigne(l);
+  const facon = l.preparation && l.preparation !== 'Entier' && l.preparation !== 'Entière' ? ' ' + l.preparation.toLowerCase() : l.format === 'piece' ? ' entier' : '';
+  return l.espece + facon + ' · ' + (l.format === 'piece' ? '1 poisson ~' + kg(l.kg) + (l.tete === 'sans' ? ', sans tête' : '') : kg(l.kg));
+}
+

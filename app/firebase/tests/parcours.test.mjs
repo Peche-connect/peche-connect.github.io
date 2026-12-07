@@ -102,7 +102,7 @@ describe('Parcours complet en mode réel', () => {
 
   test('il réserve : page de paiement Stripe, puis paiement confirmé', async () => {
     await client.getByText('Étal de Jean-Marc').first().click();
-    await client.getByLabel('Ajouter Thon jaune').click();
+    await client.getByLabel(/^Ajouter Thon jaune/).first().click(); // une ligne par façon (entier, en darnes…)
     await client.getByText('Voir mon panier').last().click();
     await client.getByText('Réserver et payer').click();
     await client.waitForURL((u) => !String(u).includes('/panier'), { timeout: 20000 }); // départ vers la page de paiement
