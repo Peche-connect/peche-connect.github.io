@@ -92,3 +92,9 @@ export const preparationLigne = (l: LignePanier) =>
   l.format === 'lot' || l.format === 'portion' ? '' : [l.preparation.toLowerCase(), l.tete === 'sans' && l.format !== 'piece' ? 'sans tête' : ''].filter(Boolean).join(', ');
 // Quantité à droite : poids (≈ avant pesée) ou prix du lot
 export const quantiteLigne = (l: LignePanier, pese: boolean) => (l.format === 'lot' ? euro(valeur(l)) : (pese ? '' : '~') + kg(l.kg));
+
+// Coupes possibles d'un poisson vendu « à la pièce » (le client choisit un poisson entier) :
+// les filets, darnes ou tranches au poids exact se vendent « au kilo » (même espèce, deuxième produit).
+export const COUPES_POISSON_ENTIER = ['Entier', 'Entière', 'Écaillé et vidé', 'Vivante'];
+export const coupesPossibles = (p: Pick<Produit, 'format' | 'preparations'>) =>
+  p.format === 'piece' ? p.preparations.filter((x) => COUPES_POISSON_ENTIER.includes(x.nom)) : p.preparations;

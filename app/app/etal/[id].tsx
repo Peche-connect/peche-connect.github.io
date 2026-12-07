@@ -6,7 +6,7 @@ import { IcVerrou } from '../../src/components/icones';
 import { Bouton, Chip, Feuille, Pastille, Prix, Rond, Stepper, T, Vide, s } from '../../src/components/ui';
 import { euro, heure, kg } from '../../src/format';
 import { mentionsObligatoires } from '../../src/data/especes';
-import { disponible, offre, sousTotal } from '../../src/formats';
+import { coupesPossibles, disponible, offre, sousTotal } from '../../src/formats';
 import { AvisEnBref, ListeAvis } from '../../src/components/Avis';
 import { coteDePeche } from '../../src/data/demo';
 import { ZONE_CAPTURE } from '../../src/data/especes';
@@ -113,24 +113,27 @@ export default function EtalEcran() {
           const lignesP = app.e.panier?.etalId === e.id ? app.e.panier.lignes.filter((l) => l.produitId === p.id) : [];
           const dansPanier = lignesP.length > 0;
           // coupe : celle du panier, sinon celle choisie, sinon la première proposée par le pêcheur
-          const coupe = lignesP[0]?.preparation ?? coupes[p.id] ?? p.preparations[0]?.nom;
-          const choixCoupe = (p.format === 'kilo' || p.format === 'piece') && p.preparations.length > 1 && dispo && !autre;
+          const coupesP = coupesPossibles(p);
+          // un seul choix de découpe (ex. « En filets ») : il va dans le titre, « Vivaneau en filets »
+          const decoupeSeule = p.format === 'kilo' && coupesP.length === 1 && /^En /.test(coupesP[0].nom);
+          const coupe = lignesP[0]?.preparation ?? coupes[p.id] ?? coupesP[0]?.nom ?? p.preparations[0]?.nom;
+          const choixCoupe = (p.format === 'kilo' || p.format === 'piece') && coupesP.length > 1 && dispo && !autre;
           return (
             <Apparition key={p.id} delai={Math.min(i, 6) * 80} style={grand ? { width: '48.9%' } : undefined}>
               <View style={[st.carte, dansPanier && st.carteChoisie, { opacity: dispo ? 1 : 0.5 }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <T tresGras style={{ fontSize: 21, lineHeight: 25 }}>{p.espece}{p.format === 'portion' && p.portion ? ' · ' + p.portion.type.toLowerCase() : ''}</T>
-                    {choixCoupe && p.format === 'kilo' ? null : <T gris petit>{o.detail}</T>}
+                    <T tresGras style={{ fontSize: 21, lineHeight: 25 }}>{p.espece}{p.format === 'portion' && p.portion ? ' · ' + p.portion.type.toLowerCase() : p.format === 'piece' && p.espece !== 'Langouste' ? ' entier' : decoupeSeule ? ' ' + coupesP[0].nom.toLowerCase() : ''}</T>
+                    {(choixCoupe && p.format === 'kilo') || decoupeSeule ? null : <T gris petit>{o.detail}</T>}
                   </View>
-                  <Rebond cle={coupe ?? ''}><Prix texte={choixCoupe ? euro(p.prixKg + (p.preparations.find((y) => y.nom === coupe)?.supplementKg ?? 0)) + '/kg' : o.prix} style={{ fontSize: 16 }} /></Rebond>
+                  <Rebond cle={coupe ?? ''}><Prix texte={choixCoupe || decoupeSeule ? euro(p.prixKg + (p.preparations.find((y) => y.nom === coupe)?.supplementKg ?? 0)) + '/kg' : o.prix} style={{ fontSize: 16 }} /></Rebond>
                 </View>
                 <T gris style={{ fontSize: 12 }}>{mentionsObligatoires(p.espece, p.engin)}</T>
                 {choixCoupe ? (
                   <View style={{ gap: 6 }}>
                     <T gras petit>Choisissez la coupe</T>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                      {p.preparations.map((pp) => (
+                      {coupesP.map((pp) => (
                         <Chip key={pp.nom} actif={coupe === pp.nom} titre={pp.nom + ' · ' + euro(p.prixKg + pp.supplementKg) + '/kg'}
                           onPress={() => { setCoupes({ ...coupes, [p.id]: pp.nom }); if (dansPanier) app.choisirCoupe(e.id, p.id, pp.nom); }} />
                       ))}
@@ -147,7 +150,7 @@ export default function EtalEcran() {
                 </View>
                 {p.format === 'piece' && dispo && !autre ? (
                   <View style={{ gap: 6 }}>
-                    <T gris petit>Choisissez votre poisson (poids approximatif) :</T>
+                    <T gris petit>Choisissez votre poisson (poids approximatif, payé au poids réel) :</T>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {(p.pieces ?? []).map((x) => {
                         const pris = app.pieceDansPanier(e.id, p.id, x.id);

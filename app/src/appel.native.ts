@@ -26,5 +26,9 @@ export async function demarrerAppel(p: ParamsAppel, surAutre: (present: boolean)
     async raccrocher() { m.leaveChannel(); m.release(); if (moteur === m) moteur = null; },
     async micro(actif) { m.muteLocalAudioStream(!actif); },
     async hautParleur(actif) { m.setEnableSpeakerphone(actif); },
+    // dans l'appli : le téléphone gère le micro ; écouteurs et Bluetooth sont pris automatiquement dès qu'ils sont branchés
+    async appareils() { return { micros: [], sorties: [{ id: 'ecouteur', nom: 'Téléphone (à l’oreille)' }, { id: 'hp', nom: 'Haut-parleur' }], sortiesChoisissables: true }; },
+    async choisirMicro() { /* choisi par le téléphone */ },
+    async choisirSortie(id) { m.setEnableSpeakerphone(id === 'hp'); },
   };
 }

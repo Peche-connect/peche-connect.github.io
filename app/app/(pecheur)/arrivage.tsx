@@ -17,6 +17,8 @@ import { couleurs as c } from '../../src/theme';
 type L = Omit<Produit, 'id'>;
 // Coupes que le pêcheur peut proposer (liste fermée aussi côté serveur : functions/src/regles.ts), supplément au kilo par défaut
 const COUPES = ['Entier', 'Écaillé et vidé', 'En tranches', 'En darnes', 'En filets'];
+// un poisson vendu à la pièce part entier (ou vidé) ; les découpes au poids exact se vendent au kilo
+const COUPES_PIECE = ['Entier', 'Écaillé et vidé'];
 const SUPPLEMENT_COUPE: Record<string, number> = { 'Écaillé et vidé': 1, 'En darnes': 2, 'En filets': 4 };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 let n = 0; const nouvelId = () => 'n' + Date.now().toString(36) + (n++);
@@ -111,7 +113,7 @@ export default function Arrivage() {
               <View style={{ gap: 8 }}>
                 <T gris>Coupes proposées (le client choisit) :</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                  {COUPES.map((nom) => {
+                  {(l.format === 'piece' ? COUPES_PIECE : COUPES).map((nom) => {
                     const pris = l.preparations.some((x) => x.nom === nom);
                     return <Chip key={nom} titre={(pris ? '✓ ' : '') + nom} actif={pris} onPress={() => maj(i, (x) => {
                       const a = x.preparations.filter((y) => y.nom !== nom);
@@ -120,7 +122,7 @@ export default function Arrivage() {
                     })} />;
                   })}
                 </View>
-                {l.preparations.filter((x) => COUPES.includes(x.nom)).map((pp) => (
+                {l.preparations.filter((x) => (l.format === 'piece' ? COUPES_PIECE : COUPES).includes(x.nom)).map((pp) => (
                   <View key={pp.nom} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <T gras style={{ width: 120 }}>{pp.nom}</T>
                     <Reglage label={'le supplément ' + pp.nom} valeur={pp.supplementKg ? '+' + euro(pp.supplementKg) + '/kg' : 'sans supplément'}
@@ -129,6 +131,12 @@ export default function Arrivage() {
                   </View>
                 ))}
                 <T gris petit>Le supplément s’ajoute au prix au kilo ({euro(l.prixKg)}/kg).</T>
+                {l.format === 'piece' && !lignes.some((y) => y.espece === l.espece && y.format === 'kilo') ? (
+                  <Pressable accessibilityRole="button" onPress={() => setLignes((ls) => { const k = ls.indexOf(l); const d = { ...produitParDefaut(l.espece, 'kilo'), prixKg: l.prixKg, preparations: [{ nom: 'En filets', supplementKg: 4 }, { nom: 'En darnes', supplementKg: 2 }] }; return [...ls.slice(0, k + 1), d, ...ls.slice(k + 1)]; })}
+                    style={{ padding: 12, borderRadius: 12, backgroundColor: c.doux }}>
+                    <T>Vendre aussi des <T tresGras>filets ou des darnes au poids</T> (le client choisit ses kilos) ›</T>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
             {l.format === 'kilo' ? (

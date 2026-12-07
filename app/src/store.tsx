@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { AVIS_DEMO, ETALS_DEMO, INITIATIONS_DEMO, PORTS, sortiesDemo } from './data/demo';
-const VERSION_DEMO = 7; // à augmenter quand les données de démo changent de forme
+const VERSION_DEMO = 8; // à augmenter quand les données de démo changent de forme
 import { creneauPrecommande, distanceKm, FRAIS_LIVRAISON, heure, jourIso, kg, LIVRAISON_MIN_KG, nomJour } from './format';
 import { REGLES_ANNULATION } from './annulation';
 import { compterEssai, lireFile, mettreEnFile, nouvelId, perime, retirerDeFile } from './fileAttente';

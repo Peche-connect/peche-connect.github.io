@@ -138,7 +138,8 @@ section[id], #inscription { scroll-margin-top: 80px; }
 
 /* ════════ Version « waouh » (06/12/2026) : titres qui se posent, pêcheur partout, vagues ════════ */
 .bandeau { padding-bottom: 110px; }
-.bandeau-pecheur { position: relative; width: 38%; max-width: 400px; align-self: flex-end; }
+/* jamais plus large que l’image d’origine (460 px) affichée à moins des deux tiers : sinon elle devient floue */
+.bandeau-pecheur { position: relative; width: 34%; max-width: 300px; align-self: flex-end; }
 .pecheur-fixe { width: 100%; height: auto; display: block; }
 .bulle { position: absolute; top: -9%; left: 6%; z-index: 2; margin: 0; background: #fff; color: var(--marine); font-weight: 800; font-size: 17px; padding: 10px 16px; border-radius: 18px 18px 18px 4px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); white-space: nowrap; }
 .trait-blanc { position: relative; white-space: nowrap; }
