@@ -29,10 +29,12 @@ export default function DevenirPecheur() {
       <EnTete titre="Pêcheurs partenaires" />
       <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 0 }}>
         <View style={{ marginHorizontal: 16, backgroundColor: c.marine, borderRadius: 18, padding: 20, paddingRight: grand ? 220 : 20, minHeight: 200, overflow: 'hidden', gap: 10 }}>
+          <Image source={require('../assets/ambiance/port-bandeau.jpg')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="Yoles de pêcheurs au port" />
+          <Image source={require('../assets/ambiance/voile-marine.png')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="stretch" />
           <T style={{ fontFamily: f.logo, color: '#fff', fontSize: grand ? 46 : 38, lineHeight: grand ? 46 : 38, letterSpacing: 1, maxWidth: grand ? undefined : '62%' }}>VENDEZ VOTRE PÊCHE AVANT MÊME D’ACCOSTER</T>
           <T style={{ color: 'rgba(255,255,255,0.85)', lineHeight: 21, maxWidth: grand ? undefined : '62%' }}>Pêche Connect met les pêcheurs professionnels des Antilles françaises en relation directe avec les particuliers et les restaurants des environs.</T>
-          <Image source={require('../assets/personnage/tend-entier.png')} resizeMode="contain" accessibilityIgnoresInvertColors
-            style={{ position: 'absolute', right: grand ? 30 : -14, bottom: -10, width: grand ? 190 : 150, height: grand ? 230 : 190 }} />
+          <Image source={require('../assets/personnage/hd/salut.png')} resizeMode="contain" accessibilityIgnoresInvertColors
+            style={{ position: 'absolute', right: grand ? 30 : -14, bottom: -10, width: grand ? 200 : 140, height: grand ? 218 : 153 }} />
         </View>
 
         <View style={{ marginHorizontal: 16, gap: 12 }}>

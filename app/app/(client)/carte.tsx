@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { CarteIle } from '../../src/components/CarteIle';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +17,8 @@ export default function Carte() {
   const grand = useGrandEcran();
   const [filtre, setFiltre] = useState('Tout');
   const [port, setPort] = useState(app.e.commune);
+  // en changeant d'île (« Retrait près de »), la carte repart sur le port choisi
+  useEffect(() => { setPort(app.e.commune); }, [app.e.commune]);
 
   const garde = (portNom: string) => app.e.etals.filter((e) => e.port === portNom && e.produits.length > 0 && (
     filtre === 'Tout' ? true : filtre === 'Moins d’1 h' ? app.frais(e) : e.produits.some((p) => p.espece.startsWith(filtre) && disponible(p))));
@@ -39,12 +41,8 @@ export default function Carte() {
         {FILTRES.map((x) => <Chip key={x} titre={x} actif={filtre === x} onPress={() => setFiltre(x)} />)}
       </ScrollView>
 
-      {ileDe(app.e.commune) !== 'Martinique' ? (
-        <View style={{ flex: 1 }}>
-          <Vide titre={'La carte de ' + ileDe(app.e.commune) + ' arrive bientôt'} texte="Pour l’instant, la carte des arrivages couvre la Martinique. La liste des étals de votre île est sur l’accueil." action="Voir la liste" onAction={() => router.navigate('/(client)')} />
-        </View>
-      ) : <>
-      <CarteIle infos={Object.fromEntries(Object.keys(PORTS).flatMap((n) => { const es = garde(n); return es.length ? [[n, { nb: es.length, frais: es.some(app.frais) }]] : []; }))}
+      <>
+      <CarteIle key={ileDe(app.e.commune)} ile={ileDe(app.e.commune)} infos={Object.fromEntries(Object.keys(PORTS).flatMap((n) => { const es = garde(n); return es.length ? [[n, { nb: es.length, frais: es.some(app.frais) }]] : []; }))}
         choisi={port} onChoisir={setPort} />
 
       <View style={st.volet}>
@@ -67,7 +65,7 @@ export default function Carte() {
           </ScrollView>
         ) : <T gris>{PORTS[port]?.type ?? 'Port'} · {app.e.etals.some((e) => e.port === port) ? 'aucun étal ne correspond au filtre ici.' : 'aucun arrivage publié pour l’instant.'} Touchez un autre repère.</T>}
       </View>
-      </>}
+      </>
     </SafeAreaView>
   );
 }

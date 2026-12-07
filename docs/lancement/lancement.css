@@ -139,7 +139,7 @@ section[id], #inscription { scroll-margin-top: 80px; }
 /* ════════ Version « waouh » (06/12/2026) : titres qui se posent, pêcheur partout, vagues ════════ */
 .bandeau { padding-bottom: 110px; }
 /* jamais plus large que l’image d’origine (460 px) affichée à moins des deux tiers : sinon elle devient floue */
-.bandeau-pecheur { position: relative; width: 34%; max-width: 300px; align-self: flex-end; }
+.bandeau-pecheur { position: relative; width: 40%; max-width: 400px; align-self: flex-end; }
 .pecheur-fixe { width: 100%; height: auto; display: block; }
 .bulle { position: absolute; top: -9%; left: 6%; z-index: 2; margin: 0; background: #fff; color: var(--marine); font-weight: 800; font-size: 17px; padding: 10px 16px; border-radius: 18px 18px 18px 4px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); white-space: nowrap; }
 .trait-blanc { position: relative; white-space: nowrap; }
@@ -216,3 +216,7 @@ section[id], #inscription { scroll-margin-top: 80px; }
 @keyframes saute { 0%, 100% { transform: none; } 40% { transform: translateY(-16px) rotate(-4deg); } }
 .vagues { overflow: visible; }
 .vague { transform-box: fill-box; }
+
+/* ════════ Style commun (07/12/2026) : grande photo du port sous un voile marine, comme l'accueil de l'appli ════════ */
+.bandeau { background: linear-gradient(90deg, rgba(18,53,91,0.95) 0%, rgba(18,53,91,0.88) 45%, rgba(18,53,91,0.5) 100%), url(/lancement/port.jpg) center 60% / cover no-repeat, var(--marine); }
+@media (max-width: 760px) { .bandeau { background: linear-gradient(180deg, rgba(18,53,91,0.90) 0%, rgba(18,53,91,0.80) 60%, rgba(18,53,91,0.55) 100%), url(/lancement/port.jpg) center / cover no-repeat, var(--marine); } }

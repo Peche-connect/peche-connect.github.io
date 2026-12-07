@@ -3,11 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BanniereInstaller } from '../../src/components/BanniereInstaller';
-import { CarteInitiation } from '../../src/components/Initiation';
 import { CarteEtal } from '../../src/components/CarteEtal';
 import { SortiesAnnoncees } from '../../src/components/Sorties';
 import { Apparition, Bulle, MotsQuiMontent } from '../../src/components/Mouvement';
-import { CommentCaMarche, Garanties, ouvrirPageSite, PiedDePage } from '../../src/components/Vitrine';
+import { ouvrirPageSite, PiedDePage } from '../../src/components/Vitrine';
 import { IcCompte, IcLoupe } from '../../src/components/icones';
 import { Chip, Feuille, Logo, Rond, T, Vide } from '../../src/components/ui';
 import { ChoixPort } from '../../src/components/ChoixPort';
@@ -94,7 +93,7 @@ export default function Accueil() {
                 </Pressable>
               </Apparition>
             </View>
-            <Image source={require('../../assets/personnage/poisson-fier.png')} style={grand ? st.persoGrand : st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur montre fièrement un vivaneau" />
+            <Image source={require('../../assets/personnage/hd/tend.png')} style={grand ? st.persoGrand : st.perso} resizeMode="contain" accessibilityLabel="Le pêcheur tend un vivaneau" />
             {liste.length ? <Bulle texte="Pêché ce matin !" style={grand ? { right: 190, top: 22 } : { right: 10, top: 10 }} /> : null}
           </View>
         ) : null}
@@ -117,6 +116,17 @@ export default function Accueil() {
                 {rangee(favoris)}
               </View>
             ) : null}
+            {montrerRecents ? (
+              <View style={{ gap: 10 }}>
+                <T tresGras style={st.h2}>Arrivé il y a moins d’une heure</T>
+                {rangee(recents)}
+              </View>
+            ) : null}
+            <View style={{ gap: 10 }}>
+              <T tresGras style={st.h2}>{accueilPlein ? (autres.length === liste.length ? 'Tous les étals du jour' : 'Les autres étals du jour') : liste.length + ' étal' + (liste.length > 1 ? 's' : '') + ' trouvé' + (liste.length > 1 ? 's' : '')}</T>
+              {grand ? <View style={[st.grille, { gap: ecart, rowGap: 22 }]}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 6) * 90}><CarteEtal etal={e} largeur={largeurCarte} /></Apparition>)}</View>
+                : <View style={{ paddingHorizontal: 16, gap: 18 }}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 4) * 90}><CarteEtal etal={e} large /></Apparition>)}</View>}
+            </View>
             {filtre === 'Tout' && !q ? <SortiesAnnoncees titre={st.h2} /> : null}
             {filtre === 'Tout' && !q && !app.e.suivis.length ? (
               // « Mes poissons préférés » : une seule carte, tant que le client n'en a choisi aucun
@@ -130,30 +140,17 @@ export default function Accueil() {
               </Pressable>
             ) : null}
             {filtre === 'Tout' && !q && initiations.length ? (
-              <View style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingRight: 16 }}>
-                  <T tresGras style={st.h2}>Initiation à la pêche</T>
-                  <Pressable accessibilityRole="link" onPress={() => router.push('/initiations')}><T tresGras style={{ color: c.marine }}>Tout voir ›</T></Pressable>
+              <Pressable accessibilityRole="link" onPress={() => router.push('/initiations')}
+                style={{ marginHorizontal: 16, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: c.ligne, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T tresGras style={{ fontSize: 16 }}>Initiation à la pêche</T>
+                  <T gris>{initiations.length} sortie{initiations.length > 1 ? 's' : ''} pour embarquer avec un pêcheur</T>
                 </View>
-                <T gris style={{ paddingHorizontal: 16, marginTop: -6 }}>Embarquez avec un pêcheur pour découvrir son métier.</T>
-                {grand ? <View style={[st.grille, { gap: ecart }]}>{initiations.map((i, k) => <Apparition key={i.id} delai={k * 90}><CarteInitiation ini={i} largeur={largeurCarte} /></Apparition>)}</View>
-                  : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>{initiations.map((i, k) => <Apparition key={i.id} delai={k * 90}><CarteInitiation ini={i} /></Apparition>)}</ScrollView>}
-              </View>
+                <T tresGras style={{ color: c.marine, fontSize: 20 }}>›</T>
+              </Pressable>
             ) : null}
-            {montrerRecents ? (
-              <View style={{ gap: 10 }}>
-                <T tresGras style={st.h2}>Arrivé il y a moins d’une heure</T>
-                {rangee(recents)}
-              </View>
-            ) : null}
-            <View style={{ gap: 10 }}>
-              <T tresGras style={st.h2}>{accueilPlein ? (autres.length === liste.length ? 'Tous les étals du jour' : 'Les autres étals du jour') : liste.length + ' étal' + (liste.length > 1 ? 's' : '') + ' trouvé' + (liste.length > 1 ? 's' : '')}</T>
-              {grand ? <View style={[st.grille, { gap: ecart, rowGap: 22 }]}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 6) * 90}><CarteEtal etal={e} largeur={largeurCarte} /></Apparition>)}</View>
-                : <View style={{ paddingHorizontal: 16, gap: 18 }}>{autres.map((e, i) => <Apparition key={e.id} delai={Math.min(i, 4) * 90}><CarteEtal etal={e} large /></Apparition>)}</View>}
-            </View>
           </>
         )}
-        {filtre === 'Tout' && !q ? <><CommentCaMarche /><Garanties /></> : null}
         <PiedDePage />
       </ScrollView>
       <Feuille visible={choixCommune} onFermer={() => setChoixCommune(false)} titre="Retrait près de…">
@@ -166,11 +163,11 @@ export default function Accueil() {
 const st = StyleSheet.create({
   bandeau: { marginHorizontal: 16, minHeight: 250, borderRadius: 20, paddingLeft: 20, paddingVertical: 22, justifyContent: 'center', overflow: 'hidden', backgroundColor: c.marine },
   bandeauGrand: { minHeight: 330, paddingLeft: 44 },
-  persoGrand: { position: 'absolute', right: 48, bottom: -6, width: 230, height: 288 },
+  persoGrand: { position: 'absolute', right: 40, bottom: -4, width: 300, height: 279 },
   fondPhoto: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   pastille: { backgroundColor: '#e5e5e2', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   grille: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16 },
-  perso: { position: 'absolute', right: 2, bottom: -4, width: 140, height: 175 },
+  perso: { position: 'absolute', right: -8, bottom: -4, width: 165, height: 153 },
   recherche: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.doux, borderRadius: 999, paddingHorizontal: 16, height: 46 },
   champ: { flex: 1, fontSize: 16, fontFamily: f.normal, color: c.texte, height: 46 },
   h2: { fontSize: 19, paddingHorizontal: 16, marginTop: 4 },

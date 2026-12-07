@@ -12,6 +12,7 @@ import { coteDePeche, ileDe } from '../../src/data/demo';
 import { ZONE_CAPTURE } from '../../src/data/especes';
 import { partagerAutre, partagerWhatsApp } from '../../src/partage';
 import { AfficheEtal } from '../../src/components/AfficheEtal';
+import { Ardoise, ARDOISE } from '../../src/components/Ardoise';
 import { Apparition, MonteDuBas, Rebond } from '../../src/components/Mouvement';
 import { useGrille } from '../../src/ecran';
 import { useApp } from '../../src/store';
@@ -42,8 +43,8 @@ export default function EtalEcran() {
   return (
     <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: c.fond }}>
       <ScrollView ref={defil} contentContainerStyle={{ paddingBottom: (nb ? 96 : 16) + marges.bottom }}>
-        <View style={[s.photo, { height: 190, borderRadius: 0, overflow: 'hidden' }]}>
-          {e.photo ? <Image source={{ uri: e.photo }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} resizeMode="cover" accessibilityLabel={'Pêche du jour de ' + e.pecheur} /> : <AfficheEtal etal={e} hauteur={190} />}
+        <View style={ARDOISE && !e.photo ? undefined : [s.photo, { height: 190, borderRadius: 0, overflow: 'hidden' }]}>
+          {ARDOISE && !e.photo ? <Ardoise etal={e} enTete hautSur={marges.top} /> : e.photo ? <Image source={{ uri: e.photo }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} resizeMode="cover" accessibilityLabel={'Pêche du jour de ' + e.pecheur} /> : <AfficheEtal etal={e} hauteur={190} />}
           <SafeAreaView edges={['top']} style={{ position: 'absolute', left: 14, right: 14, top: 0, flexDirection: 'row', justifyContent: 'space-between' }}>
             <Rond blanc label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(client)'))}><T tresGras style={{ fontSize: 20 }}>‹</T></Rond>
           </SafeAreaView>
@@ -89,6 +90,7 @@ export default function EtalEcran() {
             </View>
           </View>
         ) : null}
+        {ARDOISE && e.photo ? <Ardoise etal={e} /> : null}
         <T tresGras style={{ fontSize: 19, paddingHorizontal: 16, marginBottom: 10 }}>La pêche du jour</T>
         <View style={[{ paddingHorizontal: 16, gap: 12 }, grand && { flexDirection: 'row', flexWrap: 'wrap' }]}>
         {e.produits.map((p, i) => {

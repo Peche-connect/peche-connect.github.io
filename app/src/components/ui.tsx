@@ -84,7 +84,7 @@ export function EnTete({ titre, sousTitre, fermer, droite }: { titre: string; so
 export function Vide({ titre, texte, action, onAction, perso = true }: { titre: string; texte: string; action?: string; onAction?: () => void; perso?: boolean }) {
   return (
     <View style={{ padding: 32, alignItems: 'center', gap: 10 }}>
-      {perso ? <Image source={require('../../assets/personnage/tete-rire.png')} style={{ width: 120, height: 106, marginBottom: 4 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
+      {perso ? <Image source={require('../../assets/personnage/hd/salut.png')} style={{ width: 120, height: 131, marginBottom: 4 }} resizeMode="contain" accessibilityIgnoresInvertColors /> : null}
       <T tresGras style={{ fontSize: 17, textAlign: 'center' }}>{titre}</T>
       <T gris style={{ textAlign: 'center' }}>{texte}</T>
       {action ? <Chip titre={action} actif onPress={onAction} /> : null}

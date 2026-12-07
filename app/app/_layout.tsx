@@ -1,4 +1,5 @@
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
+import { Caveat_600SemiBold, Caveat_700Bold } from '@expo-google-fonts/caveat';
 import { Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold, useFonts } from '@expo-google-fonts/figtree';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -35,7 +36,7 @@ function Contenu() {
 }
 
 export default function Racine() {
-  const [polices] = useFonts({ BebasNeue_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold });
+  const [polices] = useFonts({ BebasNeue_400Regular, Caveat_600SemiBold, Caveat_700Bold, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold });
   if (!polices) return <View style={{ flex: 1, backgroundColor: couleurs.fond }} />;
   return (
     <SafeAreaProvider>

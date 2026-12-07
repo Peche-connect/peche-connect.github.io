@@ -161,7 +161,11 @@ export default function Connexion() {
 
         {etape === 'accueil' ? (
           <>
-            <Image source={require('../assets/ambiance/yoles.jpg')} style={{ width: '100%', height: 170, borderRadius: 16 }} resizeMode="cover" accessibilityLabel="Yoles de pêcheurs sur la plage" />
+            <View style={{ height: 180, borderRadius: 18, overflow: 'hidden', justifyContent: 'flex-end' }}>
+              <Image source={require('../assets/ambiance/port-bandeau.jpg')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="Yoles de pêcheurs au port" />
+              <Image source={require('../assets/ambiance/voile-marine.png')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="stretch" />
+              <Image source={require('../assets/personnage/hd/salut.png')} style={{ position: 'absolute', right: 6, bottom: 0, width: 140, height: 153 }} resizeMode="contain" accessibilityLabel="Le pêcheur vous salue" />
+            </View>
             <View style={{ gap: 6 }}>
               <T tresGras style={{ fontSize: 24 }}>{retour ? 'Créez votre compte pour réserver' : 'Bienvenue'}</T>
               <T gris>{retour ? 'Quelques secondes suffisent.' + (retour.includes('panier') ? ' Votre panier vous attend.' : '') : 'Le poisson du jour des pêcheurs des Antilles françaises, réservé en quelques secondes.'}</T>

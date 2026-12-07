@@ -34,7 +34,7 @@ export const PORTS: Record<string, { lat: number; lon: number; type: TypePort; c
   'Saint-Pierre': { lat: 14.743, lon: -61.176, type: 'APIT', cote: 'd' },
   'Le Prêcheur': { lat: 14.802, lon: -61.224, type: 'APIT', cote: 'd' },
   // Guadeloupe (principaux ports de pêche, coordonnées approximatives, liste à faire confirmer par le comité des pêches)
-  'Pointe-à-Pitre': { lat: 16.236, lon: -61.535, type: 'Marché', cote: 'd', ile: 'Guadeloupe' },
+  'Pointe-à-Pitre': { lat: 16.236, lon: -61.535, type: 'Marché', cote: 'h', ile: 'Guadeloupe' },
   'Le Moule': { lat: 16.333, lon: -61.344, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
   'Saint-François': { lat: 16.252, lon: -61.274, type: 'Port', cote: 'd', ile: 'Guadeloupe' },
   'Sainte-Anne (Guadeloupe)': { lat: 16.226, lon: -61.381, type: 'Port', cote: 'd', ile: 'Guadeloupe' },

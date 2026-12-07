@@ -68,7 +68,7 @@ export default function BonEcran() {
         <Apparition decalage={10}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 12 }}>
             <View style={{ width: 70, height: 90 }}>
-              <Image source={require('../../assets/personnage/pouce.png')} style={{ width: 70, height: 90 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+              <Image source={retire ? require('../../assets/personnage/hd/paquet.png') : require('../../assets/personnage/hd/pouce-ok.png')} style={{ width: 70, height: 90 }} resizeMode="contain" accessibilityIgnoresInvertColors />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Bulle texte={retire ? 'Merci et bon appétit !' : 'À tout à l’heure !'} delai={700} style={{ position: 'relative', alignSelf: 'flex-start', backgroundColor: c.doux, marginBottom: 4 }} />

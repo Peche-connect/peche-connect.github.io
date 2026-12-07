@@ -14,9 +14,9 @@ export function ouvrirPageSite(chemin: string) {
 }
 
 const ETAPES = [
-  { n: '1', titre: 'Réservez', texte: 'Choisissez votre poisson sur l’étal d’un pêcheur près de chez vous, même avant son retour de mer.', img: require('../../assets/personnage/poisson-fier.png') },
-  { n: '2', titre: 'Payez', texte: 'Votre carte est seulement bloquée. Vous payez le poids réel, pesé devant vous ; le reste est libéré.', img: require('../../assets/personnage/decoupe.png') },
-  { n: '3', titre: 'Récupérez', texte: 'Au port ou à l’anse, avec votre code de retrait. Le poisson du jour, sans intermédiaire.', img: require('../../assets/personnage/pouce.png') },
+  { n: '1', titre: 'Réservez', texte: 'Choisissez votre poisson sur l’étal d’un pêcheur près de chez vous, même avant son retour de mer.', img: require('../../assets/personnage/hd/tend.png') },
+  { n: '2', titre: 'Payez', texte: 'Votre carte est seulement bloquée. Vous payez le poids réel, pesé devant vous ; le reste est libéré.', img: require('../../assets/personnage/hd/pouce-ok.png') },
+  { n: '3', titre: 'Récupérez', texte: 'Au port ou à l’anse, avec votre code de retrait. Le poisson du jour, sans intermédiaire.', img: require('../../assets/personnage/hd/paquet.png') },
 ];
 
 export function CommentCaMarche() {

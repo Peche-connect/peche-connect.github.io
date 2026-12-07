@@ -45,7 +45,7 @@ export default function PanierEcran() {
       <EnTete titre="Mon panier" sousTitre={'Étal de ' + e.pecheur + ' · ' + e.port} fermer />
       <ScrollView>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, margin: 16, marginBottom: 4, padding: 12, borderRadius: 14, backgroundColor: c.doux }}>
-          <Image source={require('../assets/personnage/decoupe.png')} style={{ width: 70, height: 78 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Image source={require('../assets/personnage/hd/barquette.png')} style={{ width: 62, height: 78 }} resizeMode="contain" accessibilityIgnoresInvertColors />
           <T gris style={{ flex: 1 }}>Entier, en tranches ou en filets : le pêcheur prépare votre poisson à la demande.</T>
         </View>
         {p.lignes.map((l) => {
