@@ -4,13 +4,12 @@ import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IcCompte, IcPhoto } from '../../src/components/icones';
 import { Bouton, Chip, Feuille, Logo, Rond, Stepper, T } from '../../src/components/ui';
-import { ESPECES } from '../../src/data/demo';
 import { fermeture } from '../../src/data/fermetures';
 import { euro, heure, kg } from '../../src/format';
 import { changer as changerTaille, useEchelle } from '../../src/taille';
-import { ENGINS, enginDefaut } from '../../src/data/especes';
+import { ENGINS, enginDefaut, VIGILANCE } from '../../src/data/especes';
 import { partagerAutre, partagerImage, partagerWhatsApp } from '../../src/partage';
-import { disponible, NOMS_FORMATS, produitParDefaut, stockKg } from '../../src/formats';
+import { CHOIX_ARRIVAGE, disponible, NOMS_FORMATS, produitParDefaut, stockKg } from '../../src/formats';
 import type { Format, Produit, TypePortion } from '../../src/types';
 import { useApp } from '../../src/store';
 import { couleurs as c } from '../../src/theme';
@@ -101,6 +100,7 @@ export default function Arrivage() {
             <Pressable onPress={() => setEnginDe(i)} accessibilityRole="button" accessibilityLabel={'Engin de pêche pour ' + l.espece}>
               <T gris petit>Pêché avec : <T gras petit>{(l.engin || enginDefaut(l.espece)).toLowerCase()}</T> · <T gras petit style={{ color: c.marine }}>changer</T></T>
             </Pressable>
+            {VIGILANCE[l.espece] ? <T petit style={{ color: c.alerte }}>Attention : {VIGILANCE[l.espece]}</T> : null}
             {l.format !== 'lot' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <T gris style={{ width: 92 }}>Prix au kilo</T>
@@ -250,15 +250,18 @@ export default function Arrivage() {
         </View>
       </Feuille>
       <Feuille visible={ajout} onFermer={() => setAjout(false)} titre="Ajouter une espèce">
-        {ESPECES.map((x) => {
-          const f = fermeture(x); // période de fermeture : vente bloquée
-          return (
-            <Pressable key={x} disabled={!!f} onPress={() => { setLignes((ls) => [...ls, produitParDefaut(x)]); setAjout(false); }}
-              style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: c.ligne, opacity: f ? 0.5 : 1 }}>
-              <View style={{ flex: 1 }}><T tresGras>{x}</T>{f ? <T petit style={{ color: c.alerte }}>{f.motif}</T> : null}</View><T tresGras>{f ? 'Fermé' : '+'}</T>
-            </Pressable>
-          );
-        })}
+        {CHOIX_ARRIVAGE.map((g) => (
+          <View key={g.groupe} style={{ marginBottom: 14 }}>
+            <T gras gris petit style={{ letterSpacing: 0.5, marginBottom: 8 }}>{g.groupe.toUpperCase()}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {g.choix.map((x) => {
+                const f = fermeture(x.espece); // période de fermeture : vente bloquée
+                return <Chip key={x.nom} titre={f ? x.nom + ' · fermé' : x.nom} onPress={f ? undefined : () => { setLignes((ls) => [...ls, produitParDefaut(x.espece, x.format)]); setAjout(false); }} />;
+              })}
+            </View>
+          </View>
+        ))}
+        {CHOIX_ARRIVAGE.some((g) => g.choix.some((x) => fermeture(x.espece))) ? <T petit style={{ color: c.alerte }}>« fermé » : période de fermeture, vente bloquée.</T> : null}
       </Feuille>
     </SafeAreaView>
   );

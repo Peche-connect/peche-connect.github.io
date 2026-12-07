@@ -3,7 +3,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // ───────── Listes fermées (aucun texte libre affiché aux autres sans contrôle) ─────────
-export const ESPECES = ['Thon jaune', 'Bonite', 'Dorade coryphène', 'Balaou', 'Vivaneau', 'Colas', 'Coulirou', 'Thazard', 'Chatrou', 'Langouste', 'Lambi', 'Poisson volant'];
+export const ESPECES = ['Thon jaune', 'Bonite', 'Marlin bleu', 'Dorade coryphène', 'Thazard', 'Thazard rayé', 'Thazard blanc', 'Saumon caraïbe', 'Carangue', 'Barracuda', 'Requin', 'Raie', 'Vivaneau', 'Poisson rouge', 'Colas', 'Corbillon', 'Poisson feuille', 'Bourse', 'Coulirou', 'Balaou', 'Poisson volant', 'Petits poissons', 'Chatrou', 'Langouste', 'Lambi'];
 export const PREPARATIONS = ['Entier', 'Entière', 'Vendu entier', 'Vivante', 'Nettoyé', 'Écaillé et vidé', 'En tranches', 'En filets', 'En darnes'];
 export const PORTS = ['Grand-Rivière', 'Basse-Pointe', 'Le Marigot', 'Tartane', 'Trinité', 'Le Robert', 'Le François', 'Le Vauclin', 'Le Marin',
   'Sainte-Anne', 'Sainte-Luce', 'Le Diamant', 'Les Anses-d’Arlet', 'Les Trois-Îlets', 'Ducos', 'Le Lamentin', 'Fort-de-France', 'Fond Lahaye',

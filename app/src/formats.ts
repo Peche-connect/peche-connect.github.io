@@ -7,10 +7,26 @@ export const NOMS_FORMATS: Record<Format, string> = { kilo: 'Au kilo', piece: '�
 
 // Format proposé d'office selon l'espèce (le pêcheur peut le changer)
 export function formatParDefaut(espece: string): Format {
-  if (['Dorade coryphène', 'Thazard', 'Vivaneau', 'Bonite', 'Langouste'].includes(espece)) return 'piece';
+  if (['Dorade coryphène', 'Thazard', 'Thazard rayé', 'Thazard blanc', 'Saumon caraïbe', 'Marlin bleu', 'Barracuda', 'Vivaneau', 'Bonite', 'Langouste'].includes(espece)) return 'piece';
   if (['Poisson volant', 'Lambi'].includes(espece)) return 'lot';
   return 'kilo';
 }
+
+// Choix proposés au pêcheur, avec ses mots (« gros thon entier », « petit thon »…) : espèce + format
+export const CHOIX_ARRIVAGE: { groupe: string; choix: { nom: string; espece: string; format?: Format }[] }[] = [
+  { groupe: 'Gros poissons', choix: [
+    { nom: 'Gros thon entier', espece: 'Thon jaune', format: 'piece' }, { nom: 'Thon à la découpe', espece: 'Thon jaune', format: 'kilo' },
+    { nom: 'Marlin entier', espece: 'Marlin bleu', format: 'piece' }, { nom: 'Petit thon', espece: 'Bonite' },
+    { nom: 'Dorade', espece: 'Dorade coryphène' }, { nom: 'Thazard rayé', espece: 'Thazard rayé' }, { nom: 'Thazard blanc', espece: 'Thazard blanc' },
+    { nom: 'Saumon caraïbe', espece: 'Saumon caraïbe' }, { nom: 'Carangue', espece: 'Carangue' }, { nom: 'Barracuda', espece: 'Barracuda' },
+    { nom: 'Requin', espece: 'Requin' }, { nom: 'Raie', espece: 'Raie' } ] },
+  { groupe: 'Poissons du bord', choix: [
+    { nom: 'Petits poissons', espece: 'Petits poissons' }, { nom: 'Poisson rouge', espece: 'Poisson rouge' }, { nom: 'Vivaneau', espece: 'Vivaneau' },
+    { nom: 'Colas', espece: 'Colas' }, { nom: 'Corbillon', espece: 'Corbillon' }, { nom: 'Poisson feuille', espece: 'Poisson feuille' },
+    { nom: 'Bourse', espece: 'Bourse' }, { nom: 'Coulirou', espece: 'Coulirou' }, { nom: 'Balaou', espece: 'Balaou' }, { nom: 'Poisson volant', espece: 'Poisson volant' } ] },
+  { groupe: 'Langouste, lambi, chatrou', choix: [
+    { nom: 'Langouste', espece: 'Langouste' }, { nom: 'Lambi', espece: 'Lambi' }, { nom: 'Chatrou', espece: 'Chatrou' } ] },
+];
 
 export function produitParDefaut(espece: string, format: Format = formatParDefaut(espece)): Omit<Produit, 'id'> {
   const base = { espece, format, prixKg: 12, dispoKg: 0, preparations: [] as Produit['preparations'], engin: enginDefaut(espece) };

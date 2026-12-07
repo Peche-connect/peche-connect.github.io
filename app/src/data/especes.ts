@@ -26,6 +26,28 @@ export const INFOS_ESPECES: Record<string, InfoEspece> = {
   'Langouste': { denomination: 'Langouste blanche', scientifique: 'Panulirus argus', fao: 'SLC', engin: 'Casiers et pièges', aConfirmer: true },
   'Lambi': { denomination: 'Strombe rose (lambi)', scientifique: 'Aliger gigas', fao: 'CRC', engin: 'Plongée (à la main)', aConfirmer: true },
   'Poisson volant': { denomination: 'Poisson volant', scientifique: 'Hirundichthys affinis', fao: 'FFL', engin: 'Filets maillants et filets similaires', aConfirmer: true },
+  'Marlin bleu': { denomination: 'Makaire bleu (marlin)', scientifique: 'Makaira nigricans', fao: 'BUM', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Thazard rayé': { denomination: 'Thazard bâtard (wahoo)', scientifique: 'Acanthocybium solandri', fao: 'WAH', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Thazard blanc': { denomination: 'Thazard tacheté', scientifique: 'Scomberomorus regalis', fao: 'CER', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Saumon caraïbe': { denomination: 'Comète saumon (saumon des Caraïbes)', scientifique: 'Elagatis bipinnulata', fao: 'RRU', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Carangue': { denomination: 'Carangue', scientifique: 'Caranx spp.', fao: '', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Barracuda': { denomination: 'Barracuda', scientifique: 'Sphyraena barracuda', fao: 'GBA', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Requin': { denomination: 'Requin (espèce à préciser)', scientifique: 'Selachimorpha', fao: '', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Raie': { denomination: 'Raie (espèce à préciser)', scientifique: 'Batoidea', fao: '', engin: 'Filets maillants et filets similaires', aConfirmer: true },
+  'Poisson rouge': { denomination: 'Vivaneau rouge (poisson rouge)', scientifique: 'Lutjanus spp.', fao: '', engin: 'Lignes et hameçons', aConfirmer: true },
+  'Corbillon': { denomination: 'Corbillon (espèce à préciser)', scientifique: 'à préciser', fao: '', engin: 'Casiers et pièges', aConfirmer: true },
+  'Poisson feuille': { denomination: 'Poisson feuille (espèce à préciser)', scientifique: 'à préciser', fao: '', engin: 'Casiers et pièges', aConfirmer: true },
+  'Bourse': { denomination: 'Baliste (bourse)', scientifique: 'Balistidae', fao: '', engin: 'Casiers et pièges', aConfirmer: true },
+  'Petits poissons': { denomination: 'Petits poissons côtiers (assortiment)', scientifique: 'espèces à préciser', fao: '', engin: 'Sennes', aConfirmer: true },
+};
+
+// Espèces à vente encadrée : ciguatéra (barracuda, certaines carangues), requins et raies protégés selon l'espèce.
+// L'appli prévient le pêcheur ; la liste exacte est à valider avec la Direction de la Mer et l'ARS.
+export const VIGILANCE: Record<string, string> = {
+  'Barracuda': 'Risque de ciguatéra : vente souvent interdite ou limitée. Vérifiez la réglementation avant de vendre.',
+  'Carangue': 'Certaines carangues (carangue noire, grosses pièces) présentent un risque de ciguatéra.',
+  'Requin': 'Plusieurs requins sont protégés : vendez seulement une espèce autorisée.',
+  'Raie': 'Certaines raies sont protégées : vendez seulement une espèce autorisée.',
 };
 
 export const enginDefaut = (espece: string): Engin => INFOS_ESPECES[espece]?.engin ?? 'Lignes et hameçons';

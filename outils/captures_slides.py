@@ -43,7 +43,7 @@ async def main():
         await pg.wait_for_timeout(500); await bas(); await photo('13-inscription-pecheur')
         await clic('Envoyer mon dossier', s=1500); await photo('14-verification')
         await clic('Démo : simuler la vérification'); await clic('Ouvrir mon compte de paiement'); await clic('Publier mon premier arrivage', s=1200)
-        await clic('+ Ajouter une espèce'); await clic('Thon jaune', exact=True)
+        await clic('+ Ajouter une espèce'); await clic('Thon à la découpe', exact=True)
         await clic('+ Ajouter une espèce'); await clic('Vivaneau', exact=True, s=1200); await photo('15-arrivage')
         await clic('Mettre en vente', s=2000)
         await pg.goto(BASE + '/reservations'); await pg.wait_for_timeout(1500); await photo('16-reservations')

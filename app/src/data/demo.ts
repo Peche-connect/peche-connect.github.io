@@ -34,7 +34,7 @@ export const PORTS: Record<string, { lat: number; lon: number; type: TypePort; c
 
 export const FILTRES = ['Tout', 'Moins d’1 h', 'Thon', 'Vivaneau', 'Dorade', 'Thazard', 'Colas', 'Langouste', 'Lambi'];
 
-export const ESPECES = ['Thon jaune', 'Bonite', 'Dorade coryphène', 'Balaou', 'Vivaneau', 'Colas', 'Coulirou', 'Thazard', 'Chatrou', 'Langouste', 'Lambi', 'Poisson volant'];
+export const ESPECES = ['Thon jaune', 'Bonite', 'Marlin bleu', 'Dorade coryphène', 'Thazard', 'Thazard rayé', 'Thazard blanc', 'Saumon caraïbe', 'Carangue', 'Barracuda', 'Requin', 'Raie', 'Vivaneau', 'Poisson rouge', 'Colas', 'Corbillon', 'Poisson feuille', 'Bourse', 'Coulirou', 'Balaou', 'Poisson volant', 'Petits poissons', 'Chatrou', 'Langouste', 'Lambi'];
 
 const preps = (l: [string, number][]) => l.map(([nom, supplementKg]) => ({ nom, supplementKg }));
 // au kilo (petits poissons, thon à la découpe)

@@ -89,7 +89,7 @@ describe('Parcours complet en mode réel', () => {
     await pecheur.getByText('Publier mon premier arrivage').click({ timeout: 20000 });
     await voir(pecheur, 'Votre arrivage du jour');
     await pecheur.getByText('+ Ajouter une espèce').click();
-    await pecheur.getByText('Thon jaune', { exact: true }).click();
+    await pecheur.getByText('Thon à la découpe', { exact: true }).click();
     await pecheur.getByText('Mettre en vente').click();
     await voir(pecheur, 'Arrivage publié');
     assert.equal((await db.doc('etals/' + etalId).get()).data().produits[0].espece, 'Thon jaune');
