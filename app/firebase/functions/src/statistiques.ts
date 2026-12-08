@@ -6,9 +6,9 @@ import { APPEL, db, FieldValue } from './commun';
 import { membreEquipe } from './equipe';
 
 export const EVENEMENTS = ['visite', 'ajout_panier', 'livraison_cochee', 'reservation', 'connexion', 'inscription_pecheur', 'inscription_pro', 'recherche',
-  'filtre_espece', 'suivre_pecheur', 'poisson_prefere', 'precommande', 'partage', 'installer'];
+  'filtre_espece', 'suivre_pecheur', 'poisson_prefere', 'precommande', 'partage', 'installer', 'aide'];
 export const PAGES = ['accueil', 'etal', 'panier', 'bon', 'carte', 'precommande', 'mes-bons', 'messages', 'connexion', 'compte', 'pecheurs', 'initiation',
-  'sortie', 'pecheur', 'legal', 'autre'];
+  'sortie', 'pecheur', 'legal', 'aide', 'autre'];
 
 const jourMartinique = (t = Date.now()) => new Date(t - 4 * 3600_000).toISOString().slice(0, 10);
 

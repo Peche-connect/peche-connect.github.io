@@ -21,6 +21,7 @@ export const EVENEMENTS = {
   precommande: 'Précommandes',
   partage: 'Partages d’un étal',
   installer: 'Appli installée',
+  aide: 'Aide ouverte',
 } as const;
 export type Evenement = keyof typeof EVENEMENTS;
 
@@ -28,7 +29,7 @@ export const PAGES = {
   accueil: 'Accueil', etal: 'Étal d’un pêcheur', panier: 'Panier', bon: 'Bon de retrait', carte: 'Carte',
   precommande: 'Précommande', 'mes-bons': 'Mes bons', messages: 'Messages', connexion: 'Connexion',
   compte: 'Mon compte', pecheurs: 'Devenir pêcheur', initiation: 'Initiation', sortie: 'En mer',
-  pecheur: 'Espace pêcheur', legal: 'Pages légales', autre: 'Autres pages',
+  pecheur: 'Espace pêcheur', legal: 'Pages légales', aide: 'Aide', autre: 'Autres pages',
 } as const;
 export type Page = keyof typeof PAGES;
 
@@ -38,7 +39,7 @@ export function nomPage(chemin: string): Page {
   const premier = p.split('/').filter(Boolean)[0] ?? '';
   if (!premier) return 'accueil';
   const table: Record<string, Page> = { etal: 'etal', panier: 'panier', bon: 'bon', carte: 'carte', besoins: 'precommande', bons: 'mes-bons', messages: 'messages', chat: 'messages',
-    connexion: 'connexion', compte: 'compte', pecheurs: 'pecheurs', initiation: 'initiation', initiations: 'initiation', sortie: 'sortie', legal: 'legal',
+    connexion: 'connexion', compte: 'compte', pecheurs: 'pecheurs', initiation: 'initiation', initiations: 'initiation', sortie: 'sortie', legal: 'legal', aide: 'aide',
     arrivage: 'pecheur', reservations: 'pecheur', ventes: 'pecheur', pesee: 'pecheur', 'besoins-pros': 'pecheur' };
   return table[premier] ?? 'autre';
 }

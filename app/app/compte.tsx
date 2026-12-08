@@ -12,6 +12,8 @@ import { changer as changerTaille, TAILLES, useEchelle } from '../src/taille';
 import { MODE_DEMO, useApp } from '../src/store';
 import { couleurs as c } from '../src/theme';
 import { etatNotificationsWeb, type EtatNotifs } from '../src/web';
+import { AvatarPecheur } from '../src/components/AvatarPecheur';
+import { NOM_ASSISTANT } from '../src/data/aide';
 
 export default function Compte() {
   const app = useApp();
@@ -78,6 +80,9 @@ export default function Compte() {
             <T gris petit>Vérifier les pêcheurs, traiter les signalements, retrouver les factures.</T>
           </Pressable>
         ) : null}
+        <Pressable onPress={() => router.push('/aide')} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 10 }}>
+          <AvatarPecheur taille={40} bord={false} /><T tresGras style={{ flex: 1 }}>Une question ? {NOM_ASSISTANT} vous répond ›</T>
+        </Pressable>
         <Pressable onPress={() => ouvrirPageSite('/lancement')} accessibilityRole="link" style={{ borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 14 }}>
           <T tresGras>Découvrir le projet Pêche Connect ›</T>
           <T gris petit>Comment ça marche pour les clients, les pêcheurs et les restaurants.</T>

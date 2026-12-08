@@ -17,6 +17,8 @@ import { useGrille } from '../../src/ecran';
 import { useApp } from '../../src/store';
 import { couleurs as c, polices as f } from '../../src/theme';
 import { mesurer } from '../../src/mesure';
+import { AvatarPecheur } from '../../src/components/AvatarPecheur';
+import { NOM_ASSISTANT } from '../../src/data/aide';
 
 export default function Accueil() {
   const app = useApp();
@@ -147,6 +149,12 @@ export default function Accueil() {
         )}
         <PiedDePage />
       </ScrollView>
+      {/* Petit assistant d'aide : le pêcheur en rond, en bas à droite */}
+      <Pressable onPress={() => { mesurer('aide'); router.push('/aide'); }} accessibilityRole="button" accessibilityLabel={'Une question ? ' + NOM_ASSISTANT + ' vous répond'}
+        style={{ position: 'absolute', right: 14, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 999, paddingLeft: 14, padding: 4, borderWidth: 1, borderColor: c.ligne, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
+        <T tresGras>Une question ?</T>
+        <AvatarPecheur taille={46} />
+      </Pressable>
       <Feuille visible={choixCommune} onFermer={() => setChoixCommune(false)} titre="Retrait près de…">
         <ChoixPort actuel={app.e.commune} onChoisir={(p) => { app.choisirCommune(p); setChoixCommune(false); }} />
       </Feuille>
