@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chiffres } from '../src/components/Chiffres';
+import { Visiteurs } from '../src/components/Visiteurs';
 import { Bouton, Chip, EnTete, Feuille, T, Vide } from '../src/components/ui';
 import { euro } from '../src/format';
 import * as B from '../src/services/backend';
@@ -98,6 +99,9 @@ export default function Equipe() {
 
           <T tresGras style={{ fontSize: 18 }}>Chiffres</T>
           <Chiffres />
+
+          <T tresGras style={{ fontSize: 18 }}>Visiteurs</T>
+          <Visiteurs />
 
           <View style={{ borderWidth: 1, borderColor: t.controle && !t.controle.ok ? c.alerte : c.ligne, borderRadius: 14, padding: 14, gap: 6 }}>
             <T tresGras style={{ fontSize: 16 }}>Contrôle de la nuit {t.controle ? '· ' + t.controle.jour : ''}</T>

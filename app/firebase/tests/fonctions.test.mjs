@@ -734,3 +734,23 @@ describe('Mon compte (RGPD)', () => {
     assert.equal(await lire('conversations/' + etalId + '_' + comptes.client.uid), undefined);
   });
 });
+
+describe('Mesure d’audience anonyme', () => {
+  test('sans compte : seuls les compteurs de la liste fermée sont écrits, sans identifiant', async () => {
+    const r = await fetch(FONCTIONS + 'mesurer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { mesures: [
+      { e: 'visite' }, { e: 'page', p: 'etal' }, { e: 'page', p: 'etal' }, { e: 'ajout_panier' }, { e: 'pirate', p: 'x' }, { e: 'page', p: '../secret' }, { e: 'visite', nom: 'Sophie' }] } }) });
+    assert.equal(r.status, 200);
+    const docs = (await db.collection('statistiques').get()).docs;
+    assert.equal(docs.length, 1);
+    const s = docs[0].data();
+    assert.deepEqual(Object.keys(s).sort(), ['e', 'p']);
+    assert.equal(s.e.visite, 2); assert.equal(s.e.ajout_panier, 1); assert.equal(s.p.etal, 2);
+    assert.equal(s.e.pirate, undefined); assert.equal(Object.keys(s.p).length, 1);
+  });
+  test('lecture réservée à l’équipe', async () => {
+    await assert.rejects(appeler('pecheur', 'equipeStats', {}), /Réservé à l’équipe/);
+    await compte('equipe');
+    const r = await appeler('equipe', 'equipeStats', {});
+    assert.equal(r.jours.length, 1); assert.equal(r.jours[0].e.visite, 2);
+  });
+});

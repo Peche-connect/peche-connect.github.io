@@ -83,6 +83,10 @@ async function fonction<T>(nom: string, data: Record<string, unknown>): Promise<
   init();
   try { return (await httpsCallable<Record<string, unknown>, T>(_fn, nom)(data)).data; } catch (e) { throw lisible(e); }
 }
+// Mesure d'audience anonyme (src/mesure.ts)
+export const fonctionPublique = (nom: string, data: Record<string, unknown>) => fonction(nom, data);
+export type JourStats = { jour: string; e: Record<string, number>; p: Record<string, number> };
+export const equipeStats = () => fonction<{ jours: JourStats[] }>('equipeStats', {});
 async function essai<T>(f: () => Promise<T>): Promise<T> { try { return await f(); } catch (e) { throw e instanceof ErreurServeur ? e : lisible(e); } }
 
 // ───────── Heures : la Martinique est à UTC−4 toute l'année ─────────

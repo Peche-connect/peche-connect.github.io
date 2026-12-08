@@ -13,3 +13,4 @@ export { annoncerSortie, precommander, annulerPrecommande, annulerSortie } from 
 export { laisserAvis, equipeRetirerAvis } from './avis';
 export { equipeAcces, equipeTableau, equipeDossier, equipeSignalement, equipeFacture, equipeNoteTransmise } from './equipe';
 export { coupeCircuit } from './coupeCircuit';
+export { mesurer, equipeStats } from './statistiques';

@@ -7,6 +7,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { couleurs as c } from '../theme';
 import { estEcranAccueil, estIos, estMobile } from '../web';
 import { T } from './ui';
+import { mesurer } from '../mesure';
 
 const CLE = 'banniere-installer-fermee';
 const PAUSE_JOURS = 14; // fermée : revient deux semaines plus tard
@@ -53,6 +54,7 @@ export function BanniereInstaller() {
   const fermer = () => { setVisible(false); AsyncStorage.setItem(CLE, String(Date.now())).catch(() => {}); };
   const installerAndroid = async () => {
     if (!invitation) return;
+    mesurer('installer');
     await invitation.prompt();
     const { outcome } = await invitation.userChoice;
     invitation = null;

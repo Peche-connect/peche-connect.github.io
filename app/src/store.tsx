@@ -8,6 +8,7 @@ import { REGLES_ANNULATION } from './annulation';
 import { compterEssai, lireFile, mettreEnFile, nouvelId, perime, retirerDeFile } from './fileAttente';
 import { cleLigne, disponible, libelleLigne, montantBloque, montantPaye, nomBarquette, nomLot, normaliserProduit, sousTotal, stockKg } from './formats';
 import { versDataUrl, type Enregistrement } from './audio';
+import { mesurer } from './mesure';
 import * as B from './services/backend';
 import type { Avis, Bon, DemandeInitiation, Initiation, Conversation, EspeceSortie, Precommande, Sortie, Demande, Etal, EtapeSuivi, InfosPro, LignePanier, Livraison, LivraisonEtal, Message, Panier, Produit, Role, Session } from './types';
 
@@ -247,16 +248,19 @@ function useMagasin() {
 
     // ───────── Connexion ─────────
     async connecter(telephone: string, role: Role, prenom: string, email?: string) {
+      mesurer('connexion');
       if (!MODE_DEMO) { try { await B.enregistrerClient(prenom, ref.current.commune); await recharger(); } catch (err) { erreur(err); } return; }
       maj((x) => ({ ...x, session: role === 'pecheur'
         ? { telephone, email, role, prenom, etalId: 'jm', statutPecheur: 'verifie', stripePret: true }
         : { telephone, email, role, prenom } }));
     },
     async connecterPro(telephone: string, prenom: string, pro: InfosPro) {
+      mesurer('inscription_pro');
       if (!MODE_DEMO) { try { await B.enregistrerPro(prenom, pro); await recharger(); maj((x) => ({ ...x, commune: PORTS[pro.commune] ? pro.commune : x.commune })); } catch (err) { erreur(err); } return; }
       maj((x) => ({ ...x, session: { telephone, role: 'client', prenom, pro }, commune: PORTS[pro.commune] ? pro.commune : x.commune }));
     },
     async inscrirePecheur(infos: { prenom: string; port: string; bateau: string; immatriculation: string; numeroMarin: string; telephone: string }) {
+      mesurer('inscription_pecheur');
       if (!MODE_DEMO) { try { await B.inscrirePecheur(infos); await recharger(); } catch (err) { erreur(err); } return; }
       maj((x) => {
         const id = 'moi';
@@ -279,6 +283,7 @@ function useMagasin() {
 
     // ───────── Demandes des professionnels ─────────
     async posterDemande(d: { espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison'] }) {
+      mesurer('precommande');
       if (!MODE_DEMO) { if (ref.current.session?.role !== 'client') return; try { await B.posterDemande(d); await recharger(); } catch (err) { erreur(err); } return; }
       maj((x) => { if (x.session?.role !== 'client') return x; x.demandes.unshift({ ...d, livraison: x.session.pro ? d.livraison : undefined, id: 'd' + Date.now(), auteur: 'Vous', pro: x.session.pro, statut: 'ouverte', creeLe: x.horloge }); return x; });
     },
@@ -322,7 +327,7 @@ function useMagasin() {
         const pk = pr.preparations.find((y) => y.nom === coupe) ?? pr.preparations[0];
         // une ligne par façon (entier, en filets, en darnes…) du même poisson
         let l = x.panier.lignes.find((y) => y.produitId === produitId && (!pk || y.preparation === pk.nom));
-        if (!l && q > 0) { l = { produitId, espece: pr.espece, engin: pr.engin, format: 'kilo', kg: 0, prixKg: pr.prixKg, preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 }; x.panier.lignes.push(l); }
+        if (!l && q > 0) { mesurer('ajout_panier'); l = { produitId, espece: pr.espece, engin: pr.engin, format: 'kilo', kg: 0, prixKg: pr.prixKg, preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 }; x.panier.lignes.push(l); }
         if (l) l.kg = q;
         x.panier.lignes = x.panier.lignes.filter((y) => y.kg > 0 || (y.nombre ?? 0) > 0);
         if (!x.panier.lignes.length) x.panier = null;
@@ -338,6 +343,7 @@ function useMagasin() {
         const deja = x.panier.lignes.find((l) => l.produitId === produitId && l.pieceId === pieceId);
         if (deja) x.panier.lignes = x.panier.lignes.filter((l) => l !== deja);
         const pk = pr.preparations.find((y) => y.nom === coupe) ?? pr.preparations[0];
+        if (!deja) mesurer('ajout_panier');
         if (!deja) x.panier.lignes.push({ produitId, pieceId, espece: pr.espece, engin: pr.engin, format: 'piece', kg: piece.poidsKg, prixKg: pr.prixKg, tete: 'avec',
           preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 });
         if (!x.panier.lignes.length) x.panier = null;
@@ -353,6 +359,7 @@ function useMagasin() {
         if (!x.panier || x.panier.etalId !== etalId) x.panier = { etalId, lignes: [] };
         let l = x.panier.lignes.find((y) => y.produitId === produitId);
         if (!l && n > 0) {
+          mesurer('ajout_panier');
           l = pr.format === 'portion'
             ? { produitId, espece: pr.espece, engin: pr.engin, format: 'portion', kg: 0, prixKg: pr.prixKg, preparation: pr.portion!.type, supplementKg: 0, nombre: 0, libelle: nomBarquette(pr.portion!) }
             : { produitId, espece: pr.espece, engin: pr.engin, format: 'lot', kg: 0, prixKg: 0, preparation: 'Lot', supplementKg: 0, nombre: 0, prixLot: pr.lot!.prix, libelle: nomLot(pr.lot!) };
@@ -387,7 +394,7 @@ function useMagasin() {
     },
     viderPanier() { maj((x) => ({ ...x, panier: null })); },
     choisirCreneau(c: string) { maj((x) => ({ ...x, creneau: c })); },
-    choisirLivraison(v: boolean) { maj((x) => ({ ...x, livraison: v })); },
+    choisirLivraison(v: boolean) { if (v && !ref.current.livraison) mesurer('livraison_cochee'); maj((x) => ({ ...x, livraison: v })); },
     choisirAdresseLivraison(v: string) { maj((x) => ({ ...x, adresseLivraison: v })); },
     // Pêcheur : livre ou non, où, à quelle heure (facultatif), surcoût (sans commission)
     async reglerLivraison(etalId: string, l: LivraisonEtal | null): Promise<boolean> {
@@ -404,12 +411,14 @@ function useMagasin() {
         const creneau = x0.creneau && creneauxDe(et).includes(x0.creneau) ? x0.creneau : creneauxDe(et)[Math.min(1, creneauxDe(et).length - 1)];
         try {
           const code = await B.reserver(et.id, x0.panier.lignes, creneau, x0.livraison, x0.adresseLivraison);
+          mesurer('reservation');
           maj((x) => ({ ...x, panier: null, livraison: false }));
           await recharger();
           return code;
         } catch (err) { erreur(err); await recharger(); return null; }
       }
       const code = 'R-' + x0.prochainCode;
+      mesurer('reservation');
       maj((x) => {
         const et = x.etals.find((t) => t.id === x.panier!.etalId)!;
         const lignes = x.panier!.lignes;
@@ -520,6 +529,7 @@ function useMagasin() {
     },
     // Client : réserver des kilos avant le retour (sans payer)
     async precommander(etalId: string, espece: string, kgVoulu: number): Promise<boolean> {
+      mesurer('precommande');
       if (!MODE_DEMO) { try { await B.precommander(etalId, espece, kgVoulu); await recharger(); return true; } catch (err) { erreur(err); return false; } }
       const x0 = ref.current; const s = x0.sorties.find((y) => y.etalId === etalId && y.statut === 'annoncee'); const sp = s?.especes.find((y) => y.espece === espece);
       if (!s || !sp) return false;
@@ -727,10 +737,12 @@ function useMagasin() {
     // ───────── Mon compte (données personnelles) ─────────
     // Pêcheurs favoris : alerte à chaque arrivage ou sortie annoncée
     async suivreEtal(etalId: string, oui: boolean) {
+      if (oui) mesurer('suivre_pecheur');
       maj((x) => ({ ...x, favoris: oui ? [...new Set([...x.favoris, etalId])] : x.favoris.filter((f) => f !== etalId) }));
       if (!MODE_DEMO) { try { await B.suivreEtal(etalId, oui); } catch (err) { erreur(err); } }
     },
     async suivre(espece: string, oui: boolean) {
+      if (oui) mesurer('poisson_prefere');
       maj((x) => ({ ...x, suivis: oui ? [...new Set([...x.suivis, espece])] : x.suivis.filter((s) => s !== espece) }));
       if (!MODE_DEMO) { try { await B.suivre(espece, oui); } catch (err) { erreur(err); } }
     },

@@ -56,6 +56,7 @@ describe('Visiteur non connecté', () => {
   test('ne voit pas un étal non vérifié', () => assertFails(getDoc(doc(visiteur(), 'etals', ETAL2))));
   test('ne peut pas lister tous les étals sans filtre', () => assertFails(getDocs(collection(visiteur(), 'etals'))));
   test('adresse exacte inaccessible', () => assertFails(getDoc(doc(visiteur(), 'etals', ETAL, 'prive', 'infos'))));
+  test('statistiques d’audience ni lisibles ni modifiables', async () => { await assertFails(getDoc(doc(visiteur(), 'statistiques', '2026-12-08'))); await assertFails(setDoc(doc(visiteur(), 'statistiques', '2026-12-08'), { e: { visite: 1000 } })); });
   test('dossier de vérification du pêcheur inaccessible', () => assertFails(getDoc(doc(visiteur(), 'etals', ETAL, 'verification', 'dossier'))));
   test('bons inaccessibles', () => assertFails(getDoc(doc(visiteur(), 'bons/R-100'))));
   test('profils inaccessibles', () => assertFails(getDoc(doc(visiteur(), 'profils/clientB'))));

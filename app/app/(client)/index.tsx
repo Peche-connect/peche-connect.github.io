@@ -16,6 +16,7 @@ import { disponible } from '../../src/formats';
 import { useGrille } from '../../src/ecran';
 import { useApp } from '../../src/store';
 import { couleurs as c, polices as f } from '../../src/theme';
+import { mesurer } from '../../src/mesure';
 
 export default function Accueil() {
   const app = useApp();
@@ -66,11 +67,11 @@ export default function Accueil() {
         </View>
         <View style={st.recherche}>
           <IcLoupe couleur={c.gris} taille={18} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Thon, vivaneau, un port…" placeholderTextColor={c.grisClair} style={st.champ} accessibilityLabel="Rechercher" />
+          <TextInput value={q} onChangeText={setQ} onBlur={() => { if (q.trim()) mesurer('recherche'); }} onSubmitEditing={() => { if (q.trim()) mesurer('recherche'); }} placeholder="Thon, vivaneau, un port…" placeholderTextColor={c.grisClair} style={st.champ} accessibilityLabel="Rechercher" />
         </View>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 12 }} style={{ flexGrow: 0, flexShrink: 0, minHeight: 62 }}>
-        {FILTRES.map((x) => <Chip key={x} titre={x} actif={filtre === x} onPress={() => setFiltre(x)} />)}
+        {FILTRES.map((x) => <Chip key={x} titre={x} actif={filtre === x} onPress={() => { if (x !== filtre && x !== 'Tout') mesurer('filtre_espece'); setFiltre(x); }} />)}
       </ScrollView>
       <ScrollView contentContainerStyle={{ paddingBottom: 0, gap: 20 }}>
         {filtre === 'Tout' && !q ? <BanniereInstaller /> : null}
