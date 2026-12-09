@@ -8,7 +8,7 @@ import { AIDE, chercher, NOM_ASSISTANT, PAS_TROUVE, QUESTIONS_DEPART, type Repon
 import { SOCIETE } from '../src/societe';
 import { couleurs as c, polices as f } from '../src/theme';
 
-type Bulle = { de: 'moi' | 'lui'; texte: string; lien?: Reponse['lien']; contact?: boolean };
+type Bulle = { de: 'moi' | 'lui'; texte: string; lien?: Reponse['lien']; contact?: boolean; choix?: Reponse[] };
 
 // Petit assistant d'aide : questions fréquentes, sans IA (réponses écrites par l'équipe)
 export default function Aide() {
@@ -17,12 +17,16 @@ export default function Aide() {
   const [deja, setDeja] = useState<string[]>([]);
   const defil = useRef<ScrollView>(null);
 
-  const repondre = (question: string, r: Reponse | null) => {
-    setBulles((b) => [...b, { de: 'moi', texte: question }, r ? { de: 'lui', texte: r.reponse, lien: r.lien } : { de: 'lui', texte: PAS_TROUVE, contact: true }]);
-    if (r) setDeja((d) => [...d, r.id]);
-    setTimeout(() => defil.current?.scrollToEnd({ animated: true }), 50);
+  const ajouter = (...n: Bulle[]) => { setBulles((b) => [...b, ...n]); setTimeout(() => defil.current?.scrollToEnd({ animated: true }), 50); };
+  const repondre = (question: string, r: Reponse) => { ajouter({ de: 'moi', texte: question }, { de: 'lui', texte: r.reponse, lien: r.lien }); setDeja((d) => [...d, r.id]); };
+  // Question écrite : la réponse si on est sûr, sinon les questions les plus proches
+  const envoyer = () => {
+    const q = texte.trim(); if (!q) return; setTexte('');
+    const res = chercher(q);
+    if (!res) ajouter({ de: 'moi', texte: q }, { de: 'lui', texte: PAS_TROUVE, contact: true });
+    else if ('reponse' in res) repondre(q, res.reponse);
+    else ajouter({ de: 'moi', texte: q }, { de: 'lui', texte: 'Vous voulez dire :', choix: res.proches, contact: true });
   };
-  const envoyer = () => { const q = texte.trim(); if (!q) return; setTexte(''); repondre(q, chercher(q)); };
   const suggestions = (deja.length ? AIDE.map((r) => r.id).filter((id) => !deja.includes(id)) : QUESTIONS_DEPART).slice(0, 6);
 
   return (
@@ -34,8 +38,9 @@ export default function Aide() {
             <AvatarPecheur taille={34} bord={false} />
             <View style={{ backgroundColor: c.doux, borderRadius: 16, borderBottomLeftRadius: 4, padding: 12, gap: 8, flexShrink: 1 }}>
               <T>{b.texte}</T>
+              {b.choix?.map((r) => <Pressable key={r.id} onPress={() => repondre(r.question, r)} accessibilityRole="button"><T tresGras style={{ color: c.marine }}>{r.question} ›</T></Pressable>)}
               {b.lien ? <Pressable onPress={() => router.push(b.lien!.vers as never)} accessibilityRole="link"><T tresGras style={{ color: c.marine }}>{b.lien.titre} ›</T></Pressable> : null}
-              {b.contact ? <Pressable onPress={() => Linking.openURL('mailto:' + SOCIETE.contact)} accessibilityRole="link"><T tresGras style={{ color: c.marine }}>Écrire à l’équipe ›</T></Pressable> : null}
+              {b.contact ? <Pressable onPress={() => Linking.openURL('mailto:' + SOCIETE.contact)} accessibilityRole="link"><T tresGras style={{ color: b.choix ? c.gris : c.marine }}>{b.choix ? 'Autre chose : écrire à l’équipe ›' : 'Écrire à l’équipe ›'}</T></Pressable> : null}
             </View>
           </View>
         ) : (
