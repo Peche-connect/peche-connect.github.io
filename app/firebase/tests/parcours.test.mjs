@@ -89,7 +89,7 @@ describe('Parcours complet en mode réel', () => {
     await pecheur.getByText('Publier mon premier arrivage').click({ timeout: 20000 });
     await voir(pecheur, 'Votre arrivage du jour');
     await pecheur.getByText('+ Ajouter une espèce').click();
-    await pecheur.getByText('Thon jaune', { exact: true }).click();
+    await pecheur.getByText('Thon à la découpe', { exact: true }).click();
     await pecheur.getByText('Mettre en vente').click();
     await voir(pecheur, 'Arrivage publié');
     assert.equal((await db.doc('etals/' + etalId).get()).data().produits[0].espece, 'Thon jaune');
@@ -102,7 +102,7 @@ describe('Parcours complet en mode réel', () => {
 
   test('il réserve : page de paiement Stripe, puis paiement confirmé', async () => {
     await client.getByText('Étal de Jean-Marc').first().click();
-    await client.getByLabel('Ajouter Thon jaune').click();
+    await client.getByLabel(/^Ajouter Thon jaune/).first().click(); // une ligne par façon (entier, en darnes…)
     await client.getByText('Voir mon panier').last().click();
     await client.getByText('Réserver et payer').click();
     await client.waitForURL((u) => !String(u).includes('/panier'), { timeout: 20000 }); // départ vers la page de paiement
@@ -135,6 +135,8 @@ describe('Parcours complet en mode réel', () => {
     await pecheur.goto(SITE + '/');
     await pecheur.getByText('Réservations', { exact: true }).last().click();
     await voir(pecheur, code, 20000);
+    // on recharge : l'écran des réservations (qui affiche aussi « Sophie ») ne reste pas dessous
+    await pecheur.goto(SITE + '/');
     await pecheur.getByText('Messages', { exact: true }).last().click();
     await pecheur.getByText('Sophie', { exact: true }).filter({ visible: true }).first().click({ timeout: 20000 });
     await voir(pecheur, 'j’arrive vers 9 h');

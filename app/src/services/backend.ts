@@ -83,6 +83,10 @@ async function fonction<T>(nom: string, data: Record<string, unknown>): Promise<
   init();
   try { return (await httpsCallable<Record<string, unknown>, T>(_fn, nom)(data)).data; } catch (e) { throw lisible(e); }
 }
+// Mesure d'audience anonyme (src/mesure.ts)
+export const fonctionPublique = (nom: string, data: Record<string, unknown>) => fonction(nom, data);
+export type JourStats = { jour: string; e: Record<string, number>; p: Record<string, number> };
+export const equipeStats = () => fonction<{ jours: JourStats[] }>('equipeStats', {});
 async function essai<T>(f: () => Promise<T>): Promise<T> { try { return await f(); } catch (e) { throw e instanceof ErreurServeur ? e : lisible(e); } }
 
 // ───────── Heures : la Martinique est à UTC−4 toute l'année ─────────
@@ -181,11 +185,12 @@ export const inscrirePecheur = (i: { prenom: string; port: string; bateau: strin
   choisirRole({ role: 'pecheur', prenom: i.prenom, pecheur: { port: i.port, bateau: i.bateau, immatriculation: i.immatriculation, numeroMarin: i.numeroMarin } });
 
 // ───────── Lecture des données ─────────
-type DocEtal = { prenom: string; port: string; note: number; avis: number; bateau: string; photoUrl: string | null; debarqueLe: Timestamp | null; limiteRetrait: number; produits: Etal['produits']; pecheurId: string };
+type DocEtal = { prenom: string; port: string; note: number; avis: number; bateau: string; photoUrl: string | null; debarqueLe: Timestamp | null; limiteRetrait: number; produits: Etal['produits']; pecheurId: string; livraison?: { zone: string; heure: string | null; frais: number } | null };
 const versEtal = (id: string, e: DocEtal, prive?: { lieu?: string; precision?: string }): Etal => ({
   id, pecheur: e.prenom, port: e.port, note: Number(e.note ?? 5), avis: e.avis ?? 0, bateau: e.bateau ?? '', photo: e.photoUrl ?? undefined,
   debarque: e.debarqueLe ? minutesMartinique(e.debarqueLe) : -600, limiteRetrait: e.limiteRetrait ?? 720,
   lieu: prive?.lieu || undefined, precision: prive?.precision || undefined, produits: (e.produits ?? []).map(normaliserProduit),
+  livraison: e.livraison ? { zone: e.livraison.zone, heure: e.livraison.heure ?? undefined, frais: Number(e.livraison.frais ?? 0) } : undefined,
 });
 
 // Étals visibles ; adresse exacte seulement pour son propre étal et ceux où l'on a un bon payé
@@ -202,7 +207,7 @@ export async function chargerEtals(avecAdresse: string[] = []): Promise<Etal[]> 
   return [...etals].map(([id, e]) => versEtal(id, e, prives.get(id)));
 }
 
-type DocBon = { code: string; etalId: string; clientId: string | null; clientPrenom: string; pro: InfosPro | null; livraison: { adresse: string; frais: number } | null; lignes: (Omit<LignePanier, 'produitId'> & { produitId: string | null })[]; creneau: string; statut: string; montantBloque: number; montantPaye: number | null; creeLe: Timestamp | null; facture?: string | null; avis?: number | null; origine?: Bon['origine']; rembourse?: number };
+type DocBon = { code: string; etalId: string; clientId: string | null; clientPrenom: string; pro: InfosPro | null; livraison: { adresse: string; frais: number; par?: 'pecheur' | 'chauffeur'; zone?: string; heure?: string | null } | null; lignes: (Omit<LignePanier, 'produitId'> & { produitId: string | null })[]; creneau: string; statut: string; montantBloque: number; montantPaye: number | null; creeLe: Timestamp | null; facture?: string | null; noteVente?: string | null; avis?: number | null; origine?: Bon['origine']; rembourse?: number };
 export async function chargerBons(moi: string): Promise<Bon[]> {
   const c = await droits();
   const qs = [query(collection(db(), 'bons'), where('clientId', '==', moi))];
@@ -213,11 +218,11 @@ export async function chargerBons(moi: string): Promise<Bon[]> {
   return docs.filter((b) => (b.statut !== 'annule' || Number(b.montantPaye ?? 0) > 0) && !vus.has(b.code) && !!vus.add(b.code))
     .sort((a, b) => (a.creeLe?.toMillis() ?? 0) - (b.creeLe?.toMillis() ?? 0))
     .map((b) => ({
-      code: b.code, etalId: b.etalId, client: b.clientId === moi ? 'Vous' : b.clientPrenom, pro: b.pro ?? undefined, livraison: b.livraison ?? undefined,
+      code: b.code, etalId: b.etalId, client: b.clientId === moi ? 'Vous' : b.clientPrenom, pro: b.pro ?? undefined, livraison: b.livraison ? { ...b.livraison, heure: b.livraison.heure ?? undefined } : undefined,
       lignes: b.lignes.map((l) => ({ ...l, produitId: l.produitId ?? 'commande' })), creneau: b.creneau, montantBloque: Number(b.montantBloque),
       montantPaye: b.montantPaye == null ? undefined : Number(b.montantPaye),
       statut: b.statut === 'retire' || b.statut === 'rembourse' ? 'retire' : b.statut === 'annule' ? 'annule' : b.statut === 'en_attente_paiement' ? 'a_payer' : 'reserve',
-      creeLe: minutesMartinique(b.creeLe), date: b.creeLe?.toDate().toISOString(), facture: b.facture ?? undefined, avis: b.avis ?? undefined, origine: b.origine, rembourse: b.rembourse || undefined,
+      creeLe: minutesMartinique(b.creeLe), date: b.creeLe?.toDate().toISOString(), facture: b.facture ?? undefined, noteVente: b.noteVente ?? undefined, avis: b.avis ?? undefined, origine: b.origine, rembourse: b.rembourse || undefined,
     }));
 }
 
@@ -242,11 +247,11 @@ export async function chargerConversations(moi: string): Promise<Record<string, 
   return r;
 }
 
-type DocDemande = { proId: string; proRaison: string; proType: InfosPro['type']; proCommune: string; espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison']; statut: Demande['statut']; etalId?: string; bonCode?: string; creeLe: Timestamp | null };
+type DocDemande = { proId: string; proRaison: string; proType: InfosPro['type']; proCommune: string; espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison']; statut: Demande['statut']; etalId?: string; bonCode?: string; particulier?: boolean; creeLe: Timestamp | null };
 export async function chargerDemandes(moi: string): Promise<Demande[]> {
   const c = await droits();
   const qs = [];
-  if (c?.role === 'pro') qs.push(query(collection(db(), 'demandes'), where('proId', '==', moi)));
+  if (c?.role === 'pro' || c?.role === 'client') qs.push(query(collection(db(), 'demandes'), where('proId', '==', moi)));
   if (c?.role === 'pecheur' && c.verifie) qs.push(query(collection(db(), 'demandes'), where('statut', '==', 'ouverte')));
   if (c?.role === 'pecheur' && c.etalId) qs.push(query(collection(db(), 'demandes'), where('etalId', '==', c.etalId)));
   const docs = (await Promise.all(qs.map((q) => essai(() => getDocs(q))))).flatMap((r) => r.docs);
@@ -254,7 +259,7 @@ export async function chargerDemandes(moi: string): Promise<Demande[]> {
   return docs.filter((d) => !vus.has(d.id) && !!vus.add(d.id)).map((d) => ({ id: d.id, ...(d.data() as DocDemande) }))
     .filter((x) => x.statut !== 'annulee').sort((a, b) => (b.creeLe?.toMillis() ?? 0) - (a.creeLe?.toMillis() ?? 0))
     .map((x) => ({
-      id: x.id, auteur: x.proId === moi ? 'Vous' : x.proRaison, pro: { raison: x.proRaison, type: x.proType, siret: '', commune: x.proCommune },
+      id: x.id, auteur: x.proId === moi ? 'Vous' : x.proRaison, pro: x.particulier ? undefined : { raison: x.proRaison, type: x.proType, siret: '', commune: x.proCommune },
       espece: x.espece, kg: Number(x.kg), prixMaxKg: Number(x.prixMaxKg), pour: x.pour, note: x.note, livraison: x.livraison,
       statut: x.statut, etalId: x.etalId, bon: x.bonCode, creeLe: minutesMartinique(x.creeLe ?? new Date()),
     }));
@@ -304,13 +309,16 @@ async function ouvrir(url: string) {
   await WebBrowser.openBrowserAsync(url);
 }
 
-export async function reserver(etalId: string, lignes: LignePanier[], creneau: string, livraison: boolean) {
+export async function reserver(etalId: string, lignes: LignePanier[], creneau: string, livraison: boolean, adresse?: string) {
   const r = await fonction<{ code: string; url: string }>('creerReservation', {
-    etalId, creneau, livraison, lignes: lignes.map((l) => ({ produitId: l.produitId, kg: l.kg, preparation: l.preparation, pieceId: l.pieceId, tete: l.tete, nombre: l.nombre })),
+    etalId, creneau, livraison, adresse: adresse ?? '', lignes: lignes.map((l) => ({ produitId: l.produitId, kg: l.kg, preparation: l.preparation, pieceId: l.pieceId, tete: l.tete, nombre: l.nombre })),
   });
   await ouvrir(r.url); // page de paiement sécurisée de Stripe (empreinte bancaire)
   return r.code;
 }
+// Livraison proposée par le pêcheur (null = ne livre pas)
+export const reglerLivraison = (l: { zone: string; heure?: string; frais: number } | null) =>
+  fonction('reglerLivraison', { livraison: l ? { zone: l.zone, heure: l.heure ?? null, frais: l.frais } : null });
 export async function payerBon(code: string) { const r = await fonction<{ url: string }>('payerBon', { code }); await ouvrir(r.url); }
 export const monQr = (code: string) => fonction<{ signature: string | null; codeRetrait: string | null }>('monQr', { code });
 // « preuve » : signature lue dans le QR du client, ou son code de retrait à 6 chiffres
@@ -337,6 +345,7 @@ export async function envoyerAudio(conv: string, _auteur: 'client' | 'pecheur', 
 export const lienAudio = (chemin: string) => fichierPrive('messages-audio/' + chemin, 'Message vocal indisponible.');
 // Facture PDF d'un pro (privée : l'acheteur et le vendeur seulement)
 export const lienFacture = (numero: string) => fichierPrive('factures/' + numero + '.pdf', 'Facture pas encore disponible : réessayez dans quelques minutes.');
+export const lienNoteVente = (numero: string) => fichierPrive('notes-vente/' + numero + '.pdf', 'Note de vente pas encore disponible : réessayez dans quelques minutes.');
 async function fichierPrive(chemin: string, siAbsent: string) {
   init();
   const r = ref(_st, chemin);
@@ -378,7 +387,7 @@ export async function publierArrivage(_etalId: string, lignes: Omit<Produit, 'id
 }
 
 // Besoin d'un pro : créé par le serveur (coordonnées tirées de sa fiche, note masquée)
-export async function posterDemande(d: { espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison'] }, _pro: InfosPro) {
+export async function posterDemande(d: { espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison'] }) {
   await fonction('posterDemande', { espece: d.espece, kg: d.kg, prixMaxKg: d.prixMaxKg, pour: d.pour, note: d.note ?? '', livraison: !!d.livraison });
 }
 export async function annulerDemande(id: string) { await essai(() => updateDoc(doc(db(), 'demandes', id), { statut: 'annulee' })); }
@@ -390,6 +399,15 @@ export async function ouvrirComptePaiement() { const r = await comptePaiement('l
 export const exporterDonnees = () => fonction<Record<string, unknown>>('compte', { action: 'exporter' });
 export async function supprimerCompte() { await fonction('compte', { action: 'supprimer' }); await signOut(auth()).catch(() => {}); }
 
+// Alertes de « mes poissons préférés » : de tous les pêcheurs ou seulement des favoris
+export async function alertesDe(): Promise<'tous' | 'favoris'> {
+  const u = await utilisateur(); if (!u) return 'tous';
+  return (await getDoc(doc(db(), 'profils', u.uid))).data()?.alertesDe === 'favoris' ? 'favoris' : 'tous';
+}
+export async function choisirAlertes(v: 'tous' | 'favoris') {
+  const uid = await moi();
+  await essai(() => updateDoc(doc(db(), 'profils', uid), { alertesDe: v }));
+}
 // Espèces suivies (« prévenez-moi quand il y a du thazard »)
 export async function suivre(espece: string, oui: boolean) {
   const uid = await moi();
@@ -444,14 +462,16 @@ export type AvisEquipe = { code: string; etalId: string; prenom: string; note: n
 export type Ecart = { code: string; paiement: string; stripe: string; base: string; probleme: string; corrige?: boolean };
 export type ControleEquipe = { jour: string; ok: boolean; anomalies: number; verifies: number; ecarts: Ecart[]; erreurs: string[] };
 export type AvoirEquipe = { id: string; facture: string; bon: string; montant: number; motif: string };
-export const equipeTableau = () => fonction<{ dossiers: Dossier[]; signalements: SignalementEquipe[]; factures: FactureEquipe[]; avis: AvisEquipe[]; controle: ControleEquipe | null; avoirs: AvoirEquipe[] }>('equipeTableau', {});
+export type NoteVenteEquipe = { numero: string; bon: string; venduLe: string; aTransmettreAvant: string; acheteur: string; vendeur: string; totalKg: number };
+export const equipeTableau = () => fonction<{ dossiers: Dossier[]; signalements: SignalementEquipe[]; factures: FactureEquipe[]; avis: AvisEquipe[]; controle: ControleEquipe | null; avoirs: AvoirEquipe[]; notesVente: NoteVenteEquipe[] }>('equipeTableau', {});
 export const equipeControler = () => fonction<{ jour: string; ok: boolean; anomalies: number; rapprochement: { verifies: number; ecarts: Ecart[] }; integrite: { erreurs: string[] } }>('equipeControler', {});
 export const equipeRembourser = (code: string, motif: string, montant?: number) => fonction<{ montant: number; total: boolean }>('equipeRembourser', { code, motif, ...(montant ? { montant } : {}) });
 export const equipeDac7 = (annee: number) => fonction<{ nom: string; csv: string; vendeurs: number }>('equipeDac7', { annee });
 export const equipeRetirerAvis = (code: string) => fonction<{ ok: boolean }>('equipeRetirerAvis', { code });
 export const equipeDossier = (etalId: string, decision: 'verifier' | 'refuser' | 'suspendre', motif = '') => fonction<{ statut: string }>('equipeDossier', { etalId, decision, motif });
 export const equipeSignalement = (id: string, decision: 'classer' | 'suspendre') => fonction<{ ok: boolean }>('equipeSignalement', { id, decision });
-export const equipeFacture = (numero: string) => fonction<{ nom: string; pdf: string }>('equipeFacture', { numero });
+export const equipeFacture = (numero: string) => fonction<{ nom: string; pdf: string }>('equipeFacture', { numero }); // facture (FA-…) ou note de vente (NV-…)
+export const equipeNoteTransmise = (numero: string) => fonction<{ ok: boolean }>('equipeNoteTransmise', { numero });
 
 // ───────── Avis ─────────
 export const laisserAvis = (code: string, note: number, commentaire: string) => fonction<{ ok: boolean }>('laisserAvis', { code, note, commentaire });

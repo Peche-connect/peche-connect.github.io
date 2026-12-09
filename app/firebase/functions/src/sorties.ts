@@ -4,7 +4,7 @@
 //  sorties/<etalId>     : une sortie annoncée par étal (publique)
 //  precommandes/<id>    : les réservations avant la sortie (client et pêcheur concernés seulement)
 import { onCall } from 'firebase-functions/v2/https';
-import { APPEL, connecte, db, erreur, FieldValue, journal, limiter, reglages, Timestamp } from './commun';
+import { APPEL, connecte, db, erreur, FieldValue, journal, limiter, pourMoi, reglages, Timestamp } from './commun';
 import { formatDe, prendre, type LigneBon, type Produit } from './formats';
 import { ajouterEtape } from './historique';
 import { notifier } from './notifier';
@@ -61,7 +61,7 @@ export const annoncerSortie = onCall(APPEL, async (req) => {
       db.collection('profils').where('suivis', 'array-contains-any', especes.map((x) => x.espece)).get(),
       db.collection('profils').where('favoris', 'array-contains', uid).get(), // clients qui l'ont en favori
     ]);
-    await notifier([...new Set([...suiveurs.docs, ...fideles.docs].map((p) => p.id))].filter((id) => id !== uid), (e.prenom ?? 'Un pêcheur') + ' part en mer',
+    await notifier([...new Set([...suiveurs.docs.filter((p) => pourMoi(p.data(), uid)), ...fideles.docs].map((p) => p.id))].filter((id) => id !== uid), (e.prenom ?? 'Un pêcheur') + ' part en mer',
       'Retour prévu ' + heureMq(retour) + ' : ' + especes.map((x) => x.espece.toLowerCase()).join(', ') + '. Réservez avant son retour.', { lien: '/sortie/' + uid });
   }
   return { ok: true };
@@ -165,9 +165,9 @@ export async function convertirPrecommandes(etalId: string) {
       t.update(etalRef, { produits });
       t.set(db.doc('bons/' + code), {
         code, origine: 'sortie', etalId, pecheurId: etal.pecheurId, clientId: pc.clientId, clientPrenom: pc.clientPrenom,
-        pro: pro ? { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune } : null,
+        pro: pro ? { raison: pro.raison, type: pro.type, siret: pro.siret, commune: pro.commune, numeroAcheteur: pro.numeroAcheteur ?? null } : null,
         livraison: null, chauffeurId: null, lignes, creneau: liste[0], statut: 'en_attente_paiement', montantBloque: bloque, montantPaye: null, commission: null,
-        creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null,
+        creeLe: FieldValue.serverTimestamp(), payeLe: null, retireLe: null, rappelEnvoye: false, facture: null, noteVente: null,
         ...ajouterEtape(t, code, undefined, 'reservee', { uid: null, role: 'systeme' }, { kg, montantBloque: bloque, creneau: liste[0], precommande: p.id }),
       });
       t.update(p.ref, { statut: 'convertie', bonCode: code, kgServi: kg });

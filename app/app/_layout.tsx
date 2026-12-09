@@ -1,6 +1,8 @@
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import { Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold, useFonts } from '@expo-google-fonts/figtree';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { mesurer, nomPage } from '../src/mesure';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,13 +36,26 @@ function Contenu() {
   );
 }
 
+// Mesure d'audience anonyme : une visite par ouverture, puis chaque page vue
+let visiteComptee = false;
+function Mesure() {
+  const chemin = usePathname();
+  useEffect(() => { if (!visiteComptee) { visiteComptee = true; mesurer('visite'); } }, []);
+  useEffect(() => { mesurer('page', nomPage(chemin)); }, [chemin]);
+  return null;
+}
+
 export default function Racine() {
-  const [polices] = useFonts({ BebasNeue_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold });
-  if (!polices) return <View style={{ flex: 1, backgroundColor: couleurs.fond }} />;
+  const [polices, erreurPolices] = useFonts({ BebasNeue_400Regular, Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold });
+  // Polices bloquées ou trop lentes : on affiche quand même (police du téléphone en secours) au bout de 3 s
+  const [patience, setPatience] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setPatience(true), 3000); return () => clearTimeout(t); }, []);
+  if (!polices && !erreurPolices && !patience) return <View style={{ flex: 1, backgroundColor: couleurs.fond }} />;
   return (
     <SafeAreaProvider>
       <MagasinProvider>
         <StatusBar style="dark" />
+        <Mesure />
         <Contenu />
       </MagasinProvider>
     </SafeAreaProvider>

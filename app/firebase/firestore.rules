@@ -30,12 +30,14 @@ service cloud.firestore {
     match /profils/{uid} {
       allow read: if connecte() && moi() == uid;
       allow update: if connecte() && moi() == uid
-        && seulement(['prenom', 'commune', 'suivis', 'favoris'])
+        && seulement(['prenom', 'commune', 'suivis', 'favoris', 'alertesDe'])
         && sansChiffres(request.resource.data.prenom, 40)
         && (request.resource.data.get('commune', null) == null || sansChiffres(request.resource.data.commune, 40))
         && request.resource.data.get('suivis', []) is list && request.resource.data.get('suivis', []).size() <= 20
         // pêcheurs favoris : liste d'identifiants d'étals (alertes à chaque arrivage ou sortie annoncée)
-        && request.resource.data.get('favoris', []) is list && request.resource.data.get('favoris', []).size() <= 50;
+        && request.resource.data.get('favoris', []) is list && request.resource.data.get('favoris', []).size() <= 50
+        // alertes de « mes poissons préférés » : de tous les pêcheurs, ou seulement de mes favoris
+        && request.resource.data.get('alertesDe', 'tous') in ['tous', 'favoris'];
     }
 
     // Professionnels : SIRET et adresse visibles seulement par le pro lui-même
@@ -79,6 +81,12 @@ service cloud.firestore {
 
     // Factures des pros : contenu figé, lu par l'acheteur et le vendeur, jamais modifiable depuis l'appli
     match /factures/{numero} {
+      allow read: if connecte() && (resource.data.proId == moi() || resource.data.pecheurId == moi());
+      allow write: if false;
+    }
+
+    // Notes de vente (pro = premier acheteur) : même principe que les factures
+    match /notesVente/{numero} {
       allow read: if connecte() && (resource.data.proId == moi() || resource.data.pecheurId == moi());
       allow write: if false;
     }
@@ -130,6 +138,7 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // Questions confiées à l'équipe par Tonton Mano (aide/<id>) : serveur uniquement, comme ci-dessous
     // Tout le reste (acces, bonsSecrets, comptesStripe, compteurs, journal…) : serveur uniquement
     match /{autre=**} {
       allow read, write: if false;

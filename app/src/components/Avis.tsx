@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useApp } from '../store';
@@ -45,11 +46,32 @@ export function ListeAvis({ etalId, nombre }: { etalId: string; nombre: number }
       {liste.length ? liste.map((a) => (
         <View key={a.code} style={{ gap: 2 }}>
           <T><T tresGras>{a.prenom}</T> · <T style={{ color: c.marine }}>{etoiles(a.note)}</T></T>
-          <T gris petit>Achat vérifié{a.achatLe ? ' du ' + date(a.achatLe) : ''} · avis publié le {date(a.le)}</T>
+          <T gris petit>{a.achatLe ? 'Acheté le ' + date(a.achatLe) + ' · ' : ''}publié le {date(a.le)}</T>
           {a.commentaire ? <T gris>{a.commentaire}</T> : null}
         </View>
       )) : <T gris>Pas encore d’avis.</T>}
-      <T gris petit>Seuls les clients qui ont retiré et payé leur poisson peuvent donner un avis, une fois par achat. Avis non modérés avant publication ; retirés seulement s’ils sont injurieux ou hors sujet.</T>
+      <Pressable accessibilityRole="link" onPress={() => router.push('/legal/conditions')}><T gris petit>Comment les avis sont contrôlés ›</T></Pressable>
     </View>
+  );
+}
+
+// En haut de l'étal : la note en grand et le dernier commentaire, pour voir tout de suite ce qu'en pensent les clients
+export function AvisEnBref({ etalId, note, nombre, onVoir }: { etalId: string; note: number; nombre: number; onVoir: () => void }) {
+  const app = useApp();
+  const [dernier, setDernier] = useState<Avis | undefined>();
+  useEffect(() => { let actif = true; app.avisEtal(etalId).then((l) => actif && setDernier(l.find((a) => a.commentaire))); return () => { actif = false; }; }, [etalId, nombre]);
+  if (!nombre) return null;
+  return (
+    <Pressable onPress={onVoir} accessibilityRole="button" accessibilityLabel={'Voir les ' + nombre + ' avis'}
+      style={{ marginHorizontal: 16, marginBottom: 12, padding: 12, borderRadius: 14, backgroundColor: c.doux, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <View style={{ alignItems: 'center', minWidth: 58 }}>
+        <T tresGras style={{ fontSize: 24, color: c.marine }}>{String(note).replace('.', ',')}</T>
+        <T gris petit>{nombre} avis</T>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        {dernier ? <T numberOfLines={2}>« {dernier.commentaire} »</T> : <T>Note des clients</T>}
+        <T gris petit>Voir les avis ›</T>
+      </View>
+    </Pressable>
   );
 }

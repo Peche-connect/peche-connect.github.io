@@ -1,19 +1,30 @@
 import { useMemo, useRef, useState } from 'react';
 import { Image, LayoutChangeEvent, PanResponder, Pressable, StyleSheet, View } from 'react-native';
-import { PORTS } from '../data/demo';
+import { Ile, ileDe, PORTS } from '../data/demo';
 import { couleurs as c, polices as f } from '../theme';
 import { T } from './ui';
+import { Onde } from './Mouvement';
 
-// Carte maison de la Martinique (silhouette tirée du trait de côte OpenStreetMap, © contributeurs OSM).
-// Repère du fond : image de 1055 × 1280 unités (fichier en double résolution), même projection que l'ancienne carte.
-const W = 1055, H = 1280;
-const ILE = { x0: 46, x1: 976, y0: 77, y1: 1194 }; // cadre de l'île dans ce repère
-const proj = (lat: number, lon: number) => [136108.0 + 2222.2 * lon, 34232.374 - 2295.661 * lat];
+// Cartes maison des îles (silhouettes tirées du trait de côte OpenStreetMap, © contributeurs OSM).
+// Chaque fond est une image en double résolution ; W × H = taille du repère, ILE = cadre de l'île dedans,
+// proj = (lat, lon) → point du repère. Autres îles : images dessinées par outils/cartes_iles.py.
+type Fond = { img: number; W: number; H: number; ILE: { x0: number; x1: number; y0: number; y1: number }; proj: (lat: number, lon: number) => [number, number] };
+const FONDS: Record<Ile, Fond> = {
+  Martinique: { img: require('../../assets/carte-ile.png'), W: 1055, H: 1280, ILE: { x0: 46, x1: 976, y0: 77, y1: 1194 },
+    proj: (lat, lon) => [136108.0 + 2222.2 * lon, 34232.374 - 2295.661 * lat] },
+  Guadeloupe: { img: require('../../assets/cartes/guadeloupe.png'), W: 1000, H: 846, ILE: { x0: 20, x1: 980, y0: 20, y1: 826 },
+    proj: (lat, lon) => [1098.901 * (lon + 61.86), 1144.165 * (16.54 - lat)] },
+  'Saint-Martin': { img: require('../../assets/cartes/saint-martin.png'), W: 1000, H: 848, ILE: { x0: 30, x1: 990, y0: 40, y1: 800 },
+    proj: (lat, lon) => [5555.556 * (lon + 63.17), 5843.531 * (18.135 - lat)] },
+  'Saint-Barthélemy': { img: require('../../assets/cartes/saint-barthelemy.png'), W: 1000, H: 788, ILE: { x0: 20, x1: 980, y0: 20, y1: 740 },
+    proj: (lat, lon) => [10000 * (lon + 62.885), 10508.827 * (17.94 - lat)] },
+};
 const ZOOM_MAX = 4, NOMS_DES = 1.7; // les noms de tous les ports apparaissent à partir de ce zoom
 
 export type InfoPort = { nb: number; frais: boolean };
 
-export function CarteIle({ infos, choisi, onChoisir }: { infos: Record<string, InfoPort>; choisi: string; onChoisir: (port: string) => void }) {
+export function CarteIle({ ile = 'Martinique', infos, choisi, onChoisir }: { ile?: Ile; infos: Record<string, InfoPort>; choisi: string; onChoisir: (port: string) => void }) {
+  const { img, W, H, ILE, proj } = FONDS[ile];
   const [t, setT] = useState({ w: 0, h: 0 });
   const [vue, setVue] = useState({ z: 1, dx: 0, dy: 0 });
   const vueRef = useRef(vue); vueRef.current = vue;
@@ -69,8 +80,8 @@ export function CarteIle({ infos, choisi, onChoisir }: { infos: Record<string, I
 
   return (
     <View style={{ flex: 1, backgroundColor: MER, overflow: 'hidden' }} onLayout={auLayout} {...pan.panHandlers}>
-      <Image source={require('../../assets/carte-ile.png')} style={{ position: 'absolute', left: fx, top: fy, width: W * s, height: H * s }} accessibilityLabel="Carte de la Martinique" />
-      {Object.entries(PORTS).map(([nom, p]) => {
+      <Image source={img} style={{ position: 'absolute', left: fx, top: fy, width: W * s, height: H * s }} accessibilityLabel={'Carte : ' + ile} />
+      {Object.entries(PORTS).filter(([nom]) => ileDe(nom) === ile).map(([nom, p]) => {
         const [x, y] = ecran(...(proj(p.lat, p.lon) as [number, number]));
         const gros = p.type === 'Port territorial' || p.type === 'Marché';
         const r = (gros ? 13 : 9) * Math.min(1.4, 0.9 + vue.z * 0.12);
@@ -85,6 +96,7 @@ export function CarteIle({ infos, choisi, onChoisir }: { infos: Record<string, I
           : { left: x - largeur / 2, top: y + ecart };
         return (
           <View key={nom} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+            {info?.frais ? <Onde taille={r} style={{ left: x - r / 2, top: y - r / 2 }} /> : null}
             <Pressable accessibilityLabel={nom + (info ? ', ' + info.nb + ' étal' + (info.nb > 1 ? 's' : '') : ', aucun arrivage')} onPress={() => onChoisir(nom)} hitSlop={10}
               style={[st.point, { left: x - r / 2, top: y - r / 2, width: r, height: r, borderRadius: r / 2 }, nom === choisi && st.pointChoisi]} />
             {info ? (
@@ -102,12 +114,6 @@ export function CarteIle({ infos, choisi, onChoisir }: { infos: Record<string, I
       <View style={st.zoom}>
         <Pressable accessibilityLabel="Zoomer" onPress={() => zoomer(1.6)} style={st.btn}><T tresGras style={st.btnT}>+</T></Pressable>
         <Pressable accessibilityLabel="Dézoomer" onPress={() => zoomer(1 / 1.6)} style={[st.btn, { borderTopWidth: 1, borderTopColor: c.ligne }]}><T tresGras style={st.btnT}>−</T></Pressable>
-      </View>
-      <View style={st.legende} pointerEvents="none">
-        <View style={st.ligneLeg}><View style={[st.pt, { width: 12, height: 12, borderRadius: 6 }]} /><T style={st.txt}>Port territorial</T>
-          <View style={[st.pt, { width: 8, height: 8, borderRadius: 4, marginLeft: 6 }]} /><T style={st.txt}>Abri de pêche</T></View>
-        <View style={st.ligneLeg}><View style={[st.mini, st.frais]}><T tresGras style={{ fontSize: 9, color: c.texte }}>Port · 2</T></View><T style={st.txt}>arrivé il y a moins d’1 h</T></View>
-        {!noms ? <T gris style={{ fontSize: 10 }}>Zoomez pour voir tous les noms</T> : null}
       </View>
       <T gris style={st.credit}>Trait de côte © OpenStreetMap</T>
     </View>

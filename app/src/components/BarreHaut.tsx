@@ -3,12 +3,13 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { PORTS } from '../data/demo';
+import { ChoixPort } from './ChoixPort';
 import { LARGEUR_MAX, MARGE } from '../ecran';
 import { useApp } from '../store';
 import { couleurs as c } from '../theme';
 import { IcCompte } from './icones';
 import { Feuille, Logo, Rond, T } from './ui';
+import { ouvrirPageSite } from './Vitrine';
 
 export function BarreHaut({ state, descriptors, navigation }: BottomTabBarProps) {
   const app = useApp();
@@ -41,15 +42,14 @@ export function BarreHaut({ state, descriptors, navigation }: BottomTabBarProps)
             );
           })}
         </View>
+        <Pressable accessibilityRole="link" onPress={() => ouvrirPageSite('/lancement')} style={{ paddingHorizontal: 10, paddingVertical: 9 }}>
+          <T gras style={{ fontSize: 15, color: c.marine, textDecorationLine: 'underline' }}>Le projet</T>
+        </Pressable>
         {app.e.session ? <Rond label="Mon compte" onPress={() => router.push('/compte')}><IcCompte /></Rond>
           : <Pressable accessibilityRole="button" onPress={() => router.push('/connexion')} style={{ backgroundColor: c.marine, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 }}><T tresGras style={{ fontSize: 14, color: '#fff' }}>{app.e.profilIncomplet ? 'Terminer l’inscription' : 'Se connecter'}</T></Pressable>}
       </View>
       <Feuille visible={choix} onFermer={() => setChoix(false)} titre="Retrait près de…">
-        {Object.keys(PORTS).map((p) => (
-          <Pressable key={p} onPress={() => { app.choisirCommune(p); setChoix(false); }} style={{ flexDirection: 'row', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: c.ligne }}>
-            <T tresGras style={{ flex: 1 }}>{p}</T>{app.e.commune === p ? <T tresGras>✓</T> : null}
-          </Pressable>
-        ))}
+        <ChoixPort actuel={app.e.commune} onChoisir={(p) => { app.choisirCommune(p); setChoix(false); }} />
       </Feuille>
     </View>
   );

@@ -28,7 +28,7 @@ export default function OngletsClient() {
     }}>
       <Tabs.Screen name="index" options={{ title: 'Accueil', tabBarIcon: ({ color }) => <IcAccueil couleur={color} /> }} />
       <Tabs.Screen name="carte" options={{ title: 'Carte', tabBarIcon: ({ color }) => <IcCarte couleur={color} /> }} />
-      <Tabs.Screen name="besoins" options={{ title: 'Besoins', href: s?.pro ? undefined : null, tabBarIcon: ({ color }) => <IcArrivage couleur={color} /> }} />
+      <Tabs.Screen name="besoins" options={{ title: 'Précommande', tabBarIcon: ({ color }) => <IcArrivage couleur={color} /> }} />
       <Tabs.Screen name="bons" options={{ title: 'Mes bons', tabBarBadge: enCours || undefined, tabBarIcon: ({ color }) => <IcBons couleur={color} /> }} />
       <Tabs.Screen name="messages" options={{ title: 'Messages', tabBarBadge: nonLus || undefined, tabBarIcon: ({ color }) => <IcMessages couleur={color} /> }} />
     </Tabs>

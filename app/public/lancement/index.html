@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pêche Connect · le poisson du jour des pêcheurs de Martinique</title>
-  <meta name="description" content="Réservez en ligne le poisson des pêcheurs professionnels de Martinique, payez au poids réel, récupérez-le au port. Inscrivez-vous pour être prévenu du lancement." />
+  <title>Pêche Connect · le poisson du jour des pêcheurs des Antilles françaises</title>
+  <meta name="description" content="Réservez en ligne le poisson des pêcheurs professionnels des Antilles françaises, payez au poids réel, récupérez-le au port. Inscrivez-vous pour être prévenu du lancement." />
   <meta name="theme-color" content="#ffffff" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Pêche Connect" />
-  <meta property="og:title" content="Pêche Connect arrive en Martinique" />
+  <meta property="og:title" content="Pêche Connect arrive aux Antilles françaises" />
   <meta property="og:description" content="Le poisson du jour des pêcheurs, réservé en quelques secondes. Soyez prévenu du lancement." />
   <meta property="og:image" content="https://peche-connect.fr/og.png" />
   <meta property="og:locale" content="fr_FR" />
@@ -17,29 +17,94 @@
   <link rel="stylesheet" href="/lancement/lancement.css" />
   <script src="/lancement/config.js" defer></script>
   <script src="/lancement/lancement.js" defer></script>
+  <script src="/lancement/animations.js" defer></script>
 </head>
 <body>
   <header class="entete">
-    <a class="logo" href="/lancement" aria-label="Pêche Connect">
-      <span class="logo-nom">Pêche<br />Connect</span>
-      <span class="logo-trait" aria-hidden="true"></span>
-      <span class="logo-phrase">Réservez.<br />Payez.<br />Récupérez.</span>
-    </a>
-    <a class="lien-appli" href="/">Voir l’appli</a>
+    <div class="entete-dedans">
+      <a class="logo" href="/lancement" aria-label="Pêche Connect">
+        <span class="logo-nom">Pêche<br />Connect</span>
+        <span class="logo-trait" aria-hidden="true"></span>
+        <span class="logo-phrase">Réservez.<br />Payez.<br />Récupérez.</span>
+      </a>
+      <a class="lien-appli" href="/">Voir l’appli</a>
+    </div>
   </header>
 
   <main>
-    <section class="haut">
-      <div class="haut-texte">
-        <p class="sur-titre">Bientôt en Martinique</p>
-        <h1>Le poisson du jour des pêcheurs, réservé en quelques secondes</h1>
-        <p class="chapo">Les pêcheurs professionnels publient leur arrivage au retour de mer. Vous réservez, vous payez au poids réel, vous récupérez votre poisson au port.</p>
-        <a class="bouton" href="#inscription">Être prévenu du lancement</a>
+  <!-- Bandeau marine : titre qui se pose mot à mot, pêcheur fixe (image d’origine) sur les vagues -->
+  <section class="bandeau">
+    <div class="bandeau-dedans">
+      <div class="bandeau-texte">
+        <p class="pastille entree" style="--d:0s">Bientôt aux Antilles françaises</p>
+        <h1><span class="constat mots-animes" style="--d:0.15s">Au bord de mer, le plus beau poisson part avant que vous arriviez.</span>
+          <span class="promesse mots-animes" style="--d:0.9s">Réservez-le dès le <span class="trait-blanc">retour du bateau.</span></span></h1>
+        <p class="chapo entree" style="--d:1.7s">Les pêcheurs professionnels publient leur arrivage en rentrant de mer. Vous réservez, vous payez au poids réel, vous récupérez votre poisson au port.</p>
+        <div class="boutons entree" style="--d:1.9s">
+          <a class="bouton clair" href="#inscription">Être prévenu du lancement</a>
+          <a class="bouton contour" href="#matinee">Voir une matinée type</a>
+        </div>
       </div>
-      <img class="haut-image" src="/lancement/pecheur.png" width="360" height="450" alt="Le pêcheur Pêche Connect tient un vivaneau" />
-    </section>
+      <div class="bandeau-pecheur">
+        <p class="bulle">Pêché ce matin&nbsp;!</p>
+        <img class="pecheur-fixe" src="/lancement/personnage/hd/tend.png" width="476" height="442" alt="Le pêcheur Pêche Connect tient un vivaneau" />
+      </div>
+    </div>
+    <svg class="vagues" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+      <path class="vague v1" d="M0 60 C 240 10 480 110 720 60 S 1200 10 1440 60 L 1440 120 L 0 120 Z" />
+      <path class="vague v2" d="M0 80 C 240 40 480 120 720 80 S 1200 40 1440 80 L 1440 120 L 0 120 Z" />
+    </svg>
+  </section>
 
-    <section class="bloc" aria-labelledby="t-clients">
+  <div class="contenu large">
+    <!-- Grands mots-clés : le pêcheur illustre chacun -->
+    <section class="mots" id="mots" aria-label="Pêche Connect en trois mots">
+      <div class="mot apparait">
+        <img class="mot-pose" src="/lancement/personnage/hd/tend.png" alt="" loading="lazy" />
+        <p class="mot-num">01</p>
+        <h2 class="mot-titre">Frais.</h2>
+        <p>Pêché le matin ou le soir, vendu dès le retour au port. L’heure du débarquement est affichée sur chaque étal.</p>
+      </div>
+      <div class="mot apparait">
+        <img class="mot-pose" src="/lancement/personnage/hd/montre.png" alt="" loading="lazy" />
+        <p class="mot-num">02</p>
+        <h2 class="mot-titre">Direct.</h2>
+        <p>Du bateau à votre sac, sans intermédiaire. C’est le pêcheur qui fixe son prix.</p>
+      </div>
+      <div class="mot apparait">
+        <img class="mot-pose" src="/lancement/personnage/hd/pouce-ok.png" alt="" loading="lazy" />
+        <p class="mot-num">03</p>
+        <h2 class="mot-titre">Juste.</h2>
+        <p>Vous payez le poids réel, pesé devant vous. Le reste du montant bloqué est libéré.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Une matinée au port : le pêcheur raconte, fiche après fiche -->
+  <section class="matinee" id="matinee" aria-labelledby="t-matinee">
+    <div class="matinee-collant">
+      <div class="matinee-piste">
+        <div class="matinee-intro">
+          <p class="pastille">Exemple</p>
+          <h2 id="t-matinee" class="mots-animes au-defilement">Une matinée au port, heure par heure.</h2>
+          <p>Jean-Marc pêche au Robert. Sophie habite au François et veut du thazard pour midi. Faites défiler.</p>
+        </div>
+        <ol class="matinee-fiches">
+          <li class="fiche"><img class="fiche-pose" src="/lancement/personnage/hd/salut.png" alt="" loading="lazy" /><p class="fiche-bulle">Je pars en mer !</p><p class="fiche-heure">4 h 30</p><p class="fiche-qui">Jean-Marc · en mer</p><p class="fiche-texte">Jean-Marc part du Robert et annonce sa sortie : thazard et vivaneau, retour vers 8 h.</p></li>
+          <li class="fiche"><img class="fiche-pose" src="/lancement/personnage/hd/montre.png" alt="" loading="lazy" /><p class="fiche-bulle">Une réservation !</p><p class="fiche-heure">6 h 15</p><p class="fiche-qui">Sophie · au François</p><p class="fiche-texte">Sophie réserve 2 kg de thazard avant même le retour du bateau. Rien n’est encore débité.</p></li>
+          <li class="fiche"><img class="fiche-pose" src="/lancement/personnage/hd/tend.png" alt="" loading="lazy" /><p class="fiche-bulle">Regardez-moi ça !</p><p class="fiche-heure">7 h 50</p><p class="fiche-qui">Jean-Marc · au débarcadère</p><p class="fiche-texte">Retour de mer. L’arrivage est publié en moins d’une minute. Ses clients habituels sont prévenus.</p></li>
+          <li class="fiche"><img class="fiche-pose" src="/lancement/personnage/hd/pouce-ok.png" alt="" loading="lazy" /><p class="fiche-bulle">C’est réglé.</p><p class="fiche-heure">8 h 05</p><p class="fiche-qui">Sophie · sur son téléphone</p><p class="fiche-texte">Sophie confirme. Sa carte est seulement bloquée, pour un montant maximum.</p></li>
+          <li class="fiche"><img class="fiche-pose" src="/lancement/personnage/hd/barquette.png" alt="" loading="lazy" /><p class="fiche-bulle">En tranches, comme demandé.</p><p class="fiche-heure">10 h 30</p><p class="fiche-qui">Au port du Robert</p><p class="fiche-texte">Pesée : 2,1 kg. Sophie montre son code de retrait, seul le poids réel est débité.</p></li>
+          <li class="fiche"><img class="fiche-pose" src="/lancement/personnage/hd/paquet.png" alt="" loading="lazy" /><p class="fiche-bulle">À demain !</p><p class="fiche-heure">10 h 32</p><p class="fiche-qui">Tout le monde est content</p><p class="fiche-texte">Le thazard part dans le sac de Sophie. Jean-Marc est payé, sans liquide ni réservation oubliée.</p></li>
+        </ol>
+        <p class="matinee-fin">Exemple inventé pour montrer le fonctionnement : les prénoms et les heures sont fictifs.</p>
+      </div>
+      <div class="matinee-avance" aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  <div class="contenu">
+    <section class="bloc apparait" aria-labelledby="t-clients">
       <h2 id="t-clients">Pour vous, clients</h2>
       <ol class="etapes">
         <li><strong>Réservez</strong> le poisson qui vient d’arriver : thazard, vivaneau, thon, dorade… Vous voyez l’heure du débarquement et les kilos disponibles.</li>
@@ -48,7 +113,7 @@
       </ol>
     </section>
 
-    <section class="bloc doux" aria-labelledby="t-pecheurs">
+    <section class="bloc doux apparait" aria-labelledby="t-pecheurs">
       <h2 id="t-pecheurs">Pour vous, pêcheurs</h2>
       <ul class="points">
         <li><strong>Publier un arrivage prend moins d’une minute</strong> sur le téléphone : une photo, les kilos, le prix.</li>
@@ -58,11 +123,30 @@
       </ul>
     </section>
 
-    <section class="bloc" aria-labelledby="t-restos">
+    <section class="bloc apparait" aria-labelledby="t-restos">
       <h2 id="t-restos">Restaurants, poissonneries, traiteurs</h2>
       <p>Achats en volume, demandes publiées la veille, factures pour votre comptabilité et livraison possible à partir de 10 kg.</p>
     </section>
 
+  </div>
+
+  <!-- Appel final : retour au marine, le pêcheur lève le pouce -->
+  <section class="appel">
+    <div class="appel-dedans">
+      <div>
+        <h2 class="mots-animes au-defilement">Le poisson du jour vous attend.</h2>
+        <p>Inscrivez-vous : on vous prévient le jour où Pêche Connect ouvre près de chez vous.</p>
+        <a class="bouton clair" href="#inscription">Je m’inscris</a>
+      </div>
+      <img class="appel-pose apparait" src="/lancement/personnage/hd/salut.png" alt="" loading="lazy" />
+    </div>
+    <svg class="vagues" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+      <path class="vague v1" d="M0 60 C 240 10 480 110 720 60 S 1200 10 1440 60 L 1440 120 L 0 120 Z" />
+      <path class="vague v2" d="M0 80 C 240 40 480 120 720 80 S 1200 40 1440 80 L 1440 120 L 0 120 Z" />
+    </svg>
+  </section>
+
+  <div class="contenu">
     <section class="bloc formulaire" id="inscription" aria-labelledby="t-inscription">
       <h2 id="t-inscription">Prévenez-moi au lancement</h2>
       <p class="gris">Un seul message, le jour où Pêche Connect ouvre près de chez vous.</p>
@@ -106,10 +190,12 @@
         <p>Nous vous préviendrons dès l’ouverture. Parlez-en autour de vous : plus il y a de clients, plus les pêcheurs nous rejoignent.</p>
       </div>
     </section>
+  </div>
+
   </main>
 
   <footer class="pied">
-    <p>Pêche Connect · Martinique · <a href="mailto:contact@peche-connect.fr">contact@peche-connect.fr</a></p>
+    <p>Pêche Connect · Martinique · Guadeloupe · Saint-Martin · Saint-Barthélemy · <a href="mailto:contact@peche-connect.fr">contact@peche-connect.fr</a></p>
     <p><a href="/legal/mentions">Mentions légales</a> · <a href="/legal/confidentialite">Confidentialité</a></p>
   </footer>
 </body>

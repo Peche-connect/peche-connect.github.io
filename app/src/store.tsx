@@ -1,15 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { AVIS_DEMO, ETALS_DEMO, PORTS, sortiesDemo } from './data/demo';
-const VERSION_DEMO = 4; // à augmenter quand les données de démo changent de forme
-import { distanceKm, FRAIS_LIVRAISON, heure, kg, LIVRAISON_MIN_KG } from './format';
+import { AVIS_DEMO, ETALS_DEMO, INITIATIONS_DEMO, PORTS, sortiesDemo } from './data/demo';
+const VERSION_DEMO = 8; // à augmenter quand les données de démo changent de forme
+import { creneauPrecommande, distanceKm, FRAIS_LIVRAISON, heure, jourIso, kg, LIVRAISON_MIN_KG, nomJour } from './format';
 import { REGLES_ANNULATION } from './annulation';
 import { compterEssai, lireFile, mettreEnFile, nouvelId, perime, retirerDeFile } from './fileAttente';
 import { cleLigne, disponible, libelleLigne, montantBloque, montantPaye, nomBarquette, nomLot, normaliserProduit, sousTotal, stockKg } from './formats';
 import { versDataUrl, type Enregistrement } from './audio';
+import { mesurer } from './mesure';
 import * as B from './services/backend';
-import type { Avis, Bon, Conversation, EspeceSortie, Precommande, Sortie, Demande, Etal, EtapeSuivi, InfosPro, LignePanier, Message, Panier, Produit, Role, Session } from './types';
+import type { Avis, Bon, DemandeInitiation, Initiation, Conversation, EspeceSortie, Precommande, Sortie, Demande, Etal, EtapeSuivi, InfosPro, LignePanier, Livraison, LivraisonEtal, Message, Panier, Produit, Role, Session } from './types';
 
 // Mode démo : tout est stocké sur le téléphone, aucun paiement réel.
 // Mode réel : dès que les clés Firebase EXPO_PUBLIC_FIREBASE_* sont renseignées (fichier .env, voir
@@ -30,16 +31,20 @@ type Etat = {
   panier: Panier;
   creneau: string | null;
   livraison: boolean;
+  adresseLivraison: string;        // adresse saisie dans le panier (livraison par le pêcheur)
   bons: Bon[];
   convs: Record<string, Conversation>;
   prochainCode: number;
   horloge: number;
   demandes: Demande[];
   suivis: string[];                // espèces suivies (alertes d'arrivage)
+  alertesDe: 'tous' | 'favoris';   // ces alertes : de tous les pêcheurs ou seulement des favoris
   favoris: string[];               // pêcheurs favoris (étals suivis)
   avis: Record<string, Avis[]>;    // démo : avis par étal (mode réel : lus à l'ouverture de l'étal)
   sorties: Sortie[];               // sorties en mer annoncées (réservations avant le retour)
   precommandes: Precommande[];     // mes réservations avant sortie (client) ou celles de mes clients (pêcheur)
+  initiations: Initiation[];       // initiations à la pêche proposées par les pêcheurs (démo pour l'instant)
+  demandesInitiation: DemandeInitiation[];
   erreur: string | null;
 };
 
@@ -65,6 +70,7 @@ const etatInitial = (): Etat => ({
   panier: null,
   creneau: null,
   livraison: false,
+  adresseLivraison: '',
   bons: MODE_DEMO ? [
     { code: 'R-25', etalId: 'jm', client: 'Sophie L.', lignes: [{ produitId: 'jm1', espece: 'Thon jaune', kg: 1.5, prixKg: 14, preparation: 'En tranches', supplementKg: 2 }], creneau: 'Avant 10 h', statut: 'reserve', montantBloque: 27.3, creeLe: 0 },
     { code: 'R-26', etalId: 'jm', client: 'Marc D.', lignes: [{ produitId: 'jm2', espece: 'Dorade coryphène', kg: 2, prixKg: 13, preparation: 'En filets', supplementKg: 3 }], creneau: '10 h – 12 h', statut: 'reserve', montantBloque: 36.1, creeLe: 0 },
@@ -77,12 +83,18 @@ const etatInitial = (): Etat => ({
   horloge: MODE_DEMO ? HEURE_DEMO : B.maintenantMartinique(),
   demandes: MODE_DEMO ? [
     { id: 'd1', auteur: 'Chez Tante Arlette', pro: { raison: 'Restaurant Chez Tante Arlette', type: 'Restaurant', siret: '12345678900015', commune: 'Le Robert' }, espece: 'Thon jaune', kg: 15, prixMaxKg: 13, pour: 'Demain', note: 'Livraison avant 10 h si possible', statut: 'ouverte', creeLe: 7 * 60 },
+    { id: 'd3', auteur: 'Karine', espece: 'Langouste', kg: 2, prixMaxKg: 30, pour: jourIso(3), note: 'Pour un anniversaire', statut: 'ouverte', creeLe: 7 * 60 + 40 },
     { id: 'd2', auteur: 'Poissonnerie du Bourg', pro: { raison: 'Poissonnerie du Bourg', type: 'Poissonnerie', siret: '98765432100015', commune: 'Le François' }, espece: 'Vivaneau', kg: 10, prixMaxKg: 16, pour: 'Aujourd’hui', statut: 'ouverte', creeLe: 7 * 60 + 30 },
   ] : [],
   suivis: [],
+  alertesDe: 'tous',
   favoris: [],
   avis: MODE_DEMO ? JSON.parse(JSON.stringify(AVIS_DEMO)) : {},
   sorties: MODE_DEMO ? sortiesDemo() : [],
+  initiations: MODE_DEMO ? JSON.parse(JSON.stringify(INITIATIONS_DEMO)) : [],
+  demandesInitiation: MODE_DEMO ? [
+    { id: 'di1', initiationId: 'ini-jm', etalId: 'jm', client: 'Karine T.', personnes: 2, message: 'Avec mon fils de 14 ans, c’est possible ?', statut: 'envoyee', creeLe: 7 * 60 + 20, mienne: false },
+  ] : [],
   precommandes: [],
   erreur: null,
 });
@@ -188,11 +200,11 @@ function useMagasin() {
         setE((x) => ({ ...x, session: null, uid: s.uid, profilIncomplet: s.profilIncomplet, etals, sorties, precommandes: [], bons: [], convs: {}, demandes: [], horloge: B.maintenantMartinique() }));
         return s;
       }
-      const [bons, convs, demandes, suivis, sorties, precommandes, favoris] = await Promise.all([B.chargerBons(s.uid), B.chargerConversations(s.uid), B.chargerDemandes(s.uid), B.especesSuivies(),
-        B.chargerSorties().catch(() => []), B.chargerPrecommandes(s.uid).catch(() => []), B.etalsFavoris().catch(() => [])]);
+      const [bons, convs, demandes, suivis, sorties, precommandes, favoris, alertesDe] = await Promise.all([B.chargerBons(s.uid), B.chargerConversations(s.uid), B.chargerDemandes(s.uid), B.especesSuivies(),
+        B.chargerSorties().catch(() => []), B.chargerPrecommandes(s.uid).catch(() => []), B.etalsFavoris().catch(() => []), B.alertesDe().catch(() => 'tous' as const)]);
       // adresse exacte : seulement les étals où j'ai un bon payé
       const etals = await B.chargerEtals([...new Set(bons.filter((b) => b.client === 'Vous' && b.statut !== 'a_payer').map((b) => b.etalId))]);
-      setE((x) => ({ ...x, session: s.session, uid: s.uid, profilIncomplet: false, etals, bons, convs, demandes, suivis, sorties, precommandes, favoris, horloge: B.maintenantMartinique() }));
+      setE((x) => ({ ...x, session: s.session, uid: s.uid, profilIncomplet: false, etals, bons, convs, demandes, suivis, alertesDe, sorties, precommandes, favoris, horloge: B.maintenantMartinique() }));
       return s;
     } catch (err) { erreur(err); return null; }
   };
@@ -204,7 +216,7 @@ function useMagasin() {
       try {
         const lu = JSON.parse(v);
         // démo : une sauvegarde d'une ancienne version (sans les formats de vente) est ignorée
-        if (MODE_DEMO && lu.v === VERSION_DEMO) setE({ ...etatInitial(), ...lu, demandes: lu.demandes ?? etatInitial().demandes, suivis: lu.suivis ?? [], favoris: lu.favoris ?? [], avis: lu.avis ?? etatInitial().avis, sorties: lu.sorties ?? etatInitial().sorties, precommandes: lu.precommandes ?? [], erreur: null });
+        if (MODE_DEMO && lu.v === VERSION_DEMO) setE({ ...etatInitial(), ...lu, demandes: lu.demandes ?? etatInitial().demandes, suivis: lu.suivis ?? [], alertesDe: lu.alertesDe ?? 'tous', favoris: lu.favoris ?? [], avis: lu.avis ?? etatInitial().avis, sorties: lu.sorties ?? etatInitial().sorties, precommandes: lu.precommandes ?? [], initiations: lu.initiations ?? etatInitial().initiations, demandesInitiation: lu.demandesInitiation ?? etatInitial().demandesInitiation, erreur: null });
         else setE((x) => ({ ...x, commune: lu.commune ?? x.commune, panier: lu.panier ?? null, creneau: lu.creneau ?? null }));
       } catch { /* données illisibles : on repart de zéro */ }
     }).finally(async () => {
@@ -235,17 +247,20 @@ function useMagasin() {
     recharger,
 
     // ───────── Connexion ─────────
-    async connecter(telephone: string, role: Role, prenom: string) {
+    async connecter(telephone: string, role: Role, prenom: string, email?: string) {
+      mesurer('connexion');
       if (!MODE_DEMO) { try { await B.enregistrerClient(prenom, ref.current.commune); await recharger(); } catch (err) { erreur(err); } return; }
       maj((x) => ({ ...x, session: role === 'pecheur'
-        ? { telephone, role, prenom, etalId: 'jm', statutPecheur: 'verifie', stripePret: true }
-        : { telephone, role, prenom } }));
+        ? { telephone, email, role, prenom, etalId: 'jm', statutPecheur: 'verifie', stripePret: true }
+        : { telephone, email, role, prenom } }));
     },
     async connecterPro(telephone: string, prenom: string, pro: InfosPro) {
+      mesurer('inscription_pro');
       if (!MODE_DEMO) { try { await B.enregistrerPro(prenom, pro); await recharger(); maj((x) => ({ ...x, commune: PORTS[pro.commune] ? pro.commune : x.commune })); } catch (err) { erreur(err); } return; }
       maj((x) => ({ ...x, session: { telephone, role: 'client', prenom, pro }, commune: PORTS[pro.commune] ? pro.commune : x.commune }));
     },
     async inscrirePecheur(infos: { prenom: string; port: string; bateau: string; immatriculation: string; numeroMarin: string; telephone: string }) {
+      mesurer('inscription_pecheur');
       if (!MODE_DEMO) { try { await B.inscrirePecheur(infos); await recharger(); } catch (err) { erreur(err); } return; }
       maj((x) => {
         const id = 'moi';
@@ -268,8 +283,9 @@ function useMagasin() {
 
     // ───────── Demandes des professionnels ─────────
     async posterDemande(d: { espece: string; kg: number; prixMaxKg: number; pour: Demande['pour']; note?: string; livraison?: Demande['livraison'] }) {
-      if (!MODE_DEMO) { const pro = ref.current.session?.pro; if (!pro) return; try { await B.posterDemande(d, pro); await recharger(); } catch (err) { erreur(err); } return; }
-      maj((x) => { if (!x.session?.pro) return x; x.demandes.unshift({ ...d, id: 'd' + Date.now(), auteur: 'Vous', pro: x.session.pro, statut: 'ouverte', creeLe: x.horloge }); return x; });
+      mesurer('precommande');
+      if (!MODE_DEMO) { if (ref.current.session?.role !== 'client') return; try { await B.posterDemande(d); await recharger(); } catch (err) { erreur(err); } return; }
+      maj((x) => { if (x.session?.role !== 'client') return x; x.demandes.unshift({ ...d, livraison: x.session.pro ? d.livraison : undefined, id: 'd' + Date.now(), auteur: 'Vous', pro: x.session.pro, statut: 'ouverte', creeLe: x.horloge }); return x; });
     },
     async annulerDemande(id: string) {
       if (!MODE_DEMO) { try { await B.annulerDemande(id); await recharger(); } catch (err) { erreur(err); } return; }
@@ -282,12 +298,12 @@ function useMagasin() {
         const code = 'R-' + x.prochainCode; x.prochainCode += 1;
         const lignes: LignePanier[] = [{ produitId: 'dem-' + id, espece: d.espece, format: 'kilo', kg: d.kg, prixKg: d.prixMaxKg, preparation: 'Entier', supplementKg: 0 }];
         const client = d.auteur;
-        x.bons.push({ code, etalId, client, pro: d.pro, livraison: d.livraison, lignes, creneau: d.pour === 'Demain' ? 'Demain matin' : 'Aujourd’hui', statut: 'reserve', montantBloque: montantBloque(lignes, d.livraison?.frais ?? 0), creeLe: x.horloge });
+        x.bons.push({ code, etalId, client, pro: d.pro, livraison: d.livraison, lignes, creneau: creneauPrecommande(d.pour), statut: 'reserve', montantBloque: montantBloque(lignes, d.livraison?.frais ?? 0), creeLe: x.horloge });
         d.statut = 'acceptee'; d.etalId = etalId; d.bon = code;
         const cid = etalId + '|' + client;
         x.convs[cid] = x.convs[cid] ?? { id: cid, etalId, client, bon: code, messages: [], luClient: false, luPecheur: true };
         x.convs[cid].bon = code;
-        x.convs[cid].messages.push({ id: 'a' + Date.now(), auteur: 'pecheur', texte: 'Bonjour, je peux vous fournir ' + kg(d.kg) + ' de ' + d.espece.toLowerCase() + ' à ' + d.prixMaxKg.toFixed(2).replace('.', ',') + ' €/kg (' + d.pour.toLowerCase() + ')' + (d.livraison ? ', livré par un chauffeur à votre établissement' : '') + '. Commande ' + code + ' créée.', heure: tic(x) });
+        x.convs[cid].messages.push({ id: 'a' + Date.now(), auteur: 'pecheur', texte: 'Bonjour, je peux vous fournir ' + kg(d.kg) + ' de ' + d.espece.toLowerCase() + ' à ' + d.prixMaxKg.toFixed(2).replace('.', ',') + ' €/kg (' + nomJour(d.pour).toLowerCase() + ')' + (d.livraison ? ', livré par un chauffeur à votre établissement' : '') + '. Commande ' + code + ' créée' + (d.pro ? '' : ' : réglez-la puis venez la chercher au port') + '.', heure: tic(x) });
         x.convs[cid].luClient = false;
         return x;
       });
@@ -303,13 +319,15 @@ function useMagasin() {
 
     // ───────── Panier (toujours sur le téléphone) ─────────
     // Au kilo : poids voulu (pas de 0,5 ou 1 kg)
-    reglerKg(etalId: string, produitId: string, q: number) {
+    reglerKg(etalId: string, produitId: string, q: number, coupe?: string) {
       maj((x) => {
         const et = x.etals.find((t) => t.id === etalId)!; const pr = et.produits.find((p) => p.id === produitId)!;
         q = Math.max(0, Math.min(pr.dispoKg, Math.round(q * 10) / 10));
         if (!x.panier || x.panier.etalId !== etalId) x.panier = { etalId, lignes: [] };
-        let l = x.panier.lignes.find((y) => y.produitId === produitId);
-        if (!l && q > 0) { l = { produitId, espece: pr.espece, engin: pr.engin, format: 'kilo', kg: 0, prixKg: pr.prixKg, preparation: pr.preparations[0]?.nom ?? 'Entier', supplementKg: pr.preparations[0]?.supplementKg ?? 0 }; x.panier.lignes.push(l); }
+        const pk = pr.preparations.find((y) => y.nom === coupe) ?? pr.preparations[0];
+        // une ligne par façon (entier, en filets, en darnes…) du même poisson
+        let l = x.panier.lignes.find((y) => y.produitId === produitId && (!pk || y.preparation === pk.nom));
+        if (!l && q > 0) { mesurer('ajout_panier'); l = { produitId, espece: pr.espece, engin: pr.engin, format: 'kilo', kg: 0, prixKg: pr.prixKg, preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 }; x.panier.lignes.push(l); }
         if (l) l.kg = q;
         x.panier.lignes = x.panier.lignes.filter((y) => y.kg > 0 || (y.nombre ?? 0) > 0);
         if (!x.panier.lignes.length) x.panier = null;
@@ -317,15 +335,17 @@ function useMagasin() {
       });
     },
     // À la pièce : le client choisit un poisson précis (poids approximatif)
-    basculerPiece(etalId: string, produitId: string, pieceId: string) {
+    basculerPiece(etalId: string, produitId: string, pieceId: string, coupe?: string) {
       maj((x) => {
         const pr = x.etals.find((t) => t.id === etalId)!.produits.find((p) => p.id === produitId)!;
         const piece = pr.pieces?.find((q) => q.id === pieceId); if (!piece) return x;
         if (!x.panier || x.panier.etalId !== etalId) x.panier = { etalId, lignes: [] };
         const deja = x.panier.lignes.find((l) => l.produitId === produitId && l.pieceId === pieceId);
         if (deja) x.panier.lignes = x.panier.lignes.filter((l) => l !== deja);
-        else x.panier.lignes.push({ produitId, pieceId, espece: pr.espece, engin: pr.engin, format: 'piece', kg: piece.poidsKg, prixKg: pr.prixKg, tete: 'avec',
-          preparation: pr.preparations[0]?.nom ?? 'Entier', supplementKg: pr.preparations[0]?.supplementKg ?? 0 });
+        const pk = pr.preparations.find((y) => y.nom === coupe) ?? pr.preparations[0];
+        if (!deja) mesurer('ajout_panier');
+        if (!deja) x.panier.lignes.push({ produitId, pieceId, espece: pr.espece, engin: pr.engin, format: 'piece', kg: piece.poidsKg, prixKg: pr.prixKg, tete: 'avec',
+          preparation: pk?.nom ?? 'Entier', supplementKg: pk?.supplementKg ?? 0 });
         if (!x.panier.lignes.length) x.panier = null;
         return x;
       });
@@ -339,6 +359,7 @@ function useMagasin() {
         if (!x.panier || x.panier.etalId !== etalId) x.panier = { etalId, lignes: [] };
         let l = x.panier.lignes.find((y) => y.produitId === produitId);
         if (!l && n > 0) {
+          mesurer('ajout_panier');
           l = pr.format === 'portion'
             ? { produitId, espece: pr.espece, engin: pr.engin, format: 'portion', kg: 0, prixKg: pr.prixKg, preparation: pr.portion!.type, supplementKg: 0, nombre: 0, libelle: nomBarquette(pr.portion!) }
             : { produitId, espece: pr.espece, engin: pr.engin, format: 'lot', kg: 0, prixKg: 0, preparation: 'Lot', supplementKg: 0, nombre: 0, prixLot: pr.lot!.prix, libelle: nomLot(pr.lot!) };
@@ -347,6 +368,16 @@ function useMagasin() {
         if (l) { l.nombre = n; l.kg = pr.format === 'portion' ? Math.round(n * pr.portion!.poidsKg * 10) / 10 : pr.lot?.unite === 'kg' ? n * pr.lot.quantite : 0; }
         x.panier.lignes = x.panier.lignes.filter((y) => y.kg > 0 || (y.nombre ?? 0) > 0);
         if (!x.panier.lignes.length) x.panier = null;
+        return x;
+      });
+    },
+    // Coupe choisie sur l'étal : s'applique à toutes les lignes de ce poisson déjà dans le panier
+    choisirCoupe(etalId: string, produitId: string, nom: string) {
+      maj((x) => {
+        if (!x.panier || x.panier.etalId !== etalId) return x;
+        const pr = x.etals.find((t) => t.id === etalId)?.produits.find((p) => p.id === produitId);
+        const prep = pr?.preparations.find((p) => p.nom === nom); if (!prep) return x;
+        x.panier.lignes.forEach((l) => { if (l.produitId === produitId) { l.preparation = prep.nom; l.supplementKg = prep.supplementKg; } });
         return x;
       });
     },
@@ -363,7 +394,14 @@ function useMagasin() {
     },
     viderPanier() { maj((x) => ({ ...x, panier: null })); },
     choisirCreneau(c: string) { maj((x) => ({ ...x, creneau: c })); },
-    choisirLivraison(v: boolean) { maj((x) => ({ ...x, livraison: v })); },
+    choisirLivraison(v: boolean) { if (v && !ref.current.livraison) mesurer('livraison_cochee'); maj((x) => ({ ...x, livraison: v })); },
+    choisirAdresseLivraison(v: string) { maj((x) => ({ ...x, adresseLivraison: v })); },
+    // Pêcheur : livre ou non, où, à quelle heure (facultatif), surcoût (sans commission)
+    async reglerLivraison(etalId: string, l: LivraisonEtal | null): Promise<boolean> {
+      if (!MODE_DEMO) { try { await B.reglerLivraison(l); } catch (err) { erreur(err); return false; } }
+      maj((x) => { const e = x.etals.find((t) => t.id === etalId); if (e) e.livraison = l ?? undefined; return x; });
+      return true;
+    },
 
     // ───────── Réservation : empreinte bancaire Stripe en mode réel ─────────
     async reserver(): Promise<string | null> {
@@ -372,13 +410,15 @@ function useMagasin() {
         const et = x0.etals.find((t) => t.id === x0.panier!.etalId); if (!et) return null;
         const creneau = x0.creneau && creneauxDe(et).includes(x0.creneau) ? x0.creneau : creneauxDe(et)[Math.min(1, creneauxDe(et).length - 1)];
         try {
-          const code = await B.reserver(et.id, x0.panier.lignes, creneau, x0.livraison);
+          const code = await B.reserver(et.id, x0.panier.lignes, creneau, x0.livraison, x0.adresseLivraison);
+          mesurer('reservation');
           maj((x) => ({ ...x, panier: null, livraison: false }));
           await recharger();
           return code;
         } catch (err) { erreur(err); await recharger(); return null; }
       }
       const code = 'R-' + x0.prochainCode;
+      mesurer('reservation');
       maj((x) => {
         const et = x.etals.find((t) => t.id === x.panier!.etalId)!;
         const lignes = x.panier!.lignes;
@@ -392,8 +432,11 @@ function useMagasin() {
         });
         const creneau = x.creneau && creneauxDe(et).includes(x.creneau) ? x.creneau : creneauxDe(et)[Math.min(1, creneauxDe(et).length - 1)];
         const totalKg = lignes.reduce((t, l) => t + l.kg, 0);
-        const livraison = x.session?.pro && x.livraison && totalKg >= LIVRAISON_MIN_KG ? { adresse: x.session.pro.adresse || x.session.pro.raison + ', ' + x.session.pro.commune, frais: FRAIS_LIVRAISON } : undefined;
-        x.bons.push({ code, etalId: et.id, client: 'Vous', pro: x.session?.pro, livraison, lignes, creneau: livraison ? 'Livraison ' + creneau.toLowerCase() : creneau, statut: 'reserve', montantBloque: montantBloque(lignes, livraison?.frais ?? 0), creeLe: x.horloge });
+        const adressePro = x.session?.pro ? x.session.pro.adresse || x.session.pro.raison + ', ' + x.session.pro.commune : '';
+        const livraison: Livraison | undefined = x.livraison && et.livraison
+          ? { adresse: x.adresseLivraison.trim() || adressePro, frais: et.livraison.frais, par: 'pecheur', zone: et.livraison.zone, heure: et.livraison.heure }
+          : x.session?.pro && x.livraison && totalKg >= LIVRAISON_MIN_KG ? { adresse: adressePro, frais: FRAIS_LIVRAISON, par: 'chauffeur' } : undefined;
+        x.bons.push({ code, etalId: et.id, client: 'Vous', pro: x.session?.pro, livraison, lignes, creneau: livraison ? 'Livraison ' + (livraison.heure ?? creneau).toLowerCase() : creneau, statut: 'reserve', montantBloque: montantBloque(lignes, livraison?.frais ?? 0), creeLe: x.horloge });
         x.livraison = false;
         const id = et.id + '|Vous';
         x.convs[id] = x.convs[id] ?? { id, etalId: et.id, client: 'Vous', bon: code, messages: [], luClient: true, luPecheur: false };
@@ -440,6 +483,33 @@ function useMagasin() {
       maj((x) => { const y = x.bons.find((z) => z.code === code); if (y) { y.statut = 'annule'; y.montantPaye = Math.round(sousTotal(y.lignes) * REGLES_ANNULATION.penaliteAbsencePct * 100) / 100; remettre(x, y); } return x; });
       return true;
     },
+    // ───── Initiation à la pêche professionnelle (pescatourisme) ─────
+    // Démo seulement pour l'instant : le serveur (règles + fonctions) reste à faire.
+    enregistrerInitiation(i: Omit<Initiation, 'id' | 'etalId' | 'pecheur' | 'port' | 'bateau'>) {
+      if (!MODE_DEMO) { erreur(new Error('Les initiations arrivent bientôt dans la version en ligne.')); return false; }
+      const et = ref.current.etals.find((t) => t.id === ref.current.session?.etalId); if (!et) return false;
+      maj((x) => {
+        const id = 'ini-' + et.id; const deja = x.initiations.find((y) => y.id === id);
+        const n: Initiation = { ...i, id, etalId: et.id, pecheur: et.pecheur, port: et.port, bateau: et.bateau };
+        x.initiations = deja ? x.initiations.map((y) => (y.id === id ? n : y)) : [n, ...x.initiations];
+        return x;
+      });
+      return true;
+    },
+    demanderInitiation(initiationId: string, personnes: number, message: string) {
+      if (!MODE_DEMO) { erreur(new Error('Les initiations arrivent bientôt dans la version en ligne.')); return false; }
+      const ini = ref.current.initiations.find((y) => y.id === initiationId); if (!ini || !ref.current.session) return false;
+      maj((x) => {
+        x.demandesInitiation = x.demandesInitiation.filter((d) => !(d.mienne && d.initiationId === initiationId));
+        x.demandesInitiation.unshift({ id: 'di' + Date.now(), initiationId, etalId: ini.etalId, client: x.session?.prenom ?? 'Vous', personnes, message: message.trim() || undefined, statut: 'envoyee', creeLe: x.horloge, mienne: true });
+        return x;
+      });
+      return true;
+    },
+    repondreInitiation(id: string, accepter: boolean) {
+      maj((x) => { const d = x.demandesInitiation.find((y) => y.id === id); if (d) d.statut = accepter ? 'acceptee' : 'refusee'; return x; });
+    },
+
     // ───── Réservations avant la sortie ─────
     // Pêcheur : « je sors, retour prévu à telle heure, je pense ramener… »
     async annoncerSortie(retour: string, especes: EspeceSortie[]): Promise<boolean> {
@@ -459,6 +529,7 @@ function useMagasin() {
     },
     // Client : réserver des kilos avant le retour (sans payer)
     async precommander(etalId: string, espece: string, kgVoulu: number): Promise<boolean> {
+      mesurer('precommande');
       if (!MODE_DEMO) { try { await B.precommander(etalId, espece, kgVoulu); await recharger(); return true; } catch (err) { erreur(err); return false; } }
       const x0 = ref.current; const s = x0.sorties.find((y) => y.etalId === etalId && y.statut === 'annoncee'); const sp = s?.especes.find((y) => y.espece === espece);
       if (!s || !sp) return false;
@@ -536,7 +607,16 @@ function useMagasin() {
       if (b.statut !== 'a_payer') s.push({ etape: 'payee', par: 'stripe', quand: t(b.creeLe + 1), details: {} });
       if (b.statut === 'retire') s.push({ etape: 'retiree', par: 'pecheur', quand: t(b.creeLe + 60), details: { debite: b.montantPaye } });
       if (b.facture) s.push({ etape: 'facture_emise', par: 'systeme', quand: t(b.creeLe + 60), details: { numero: b.facture } });
+      if (b.noteVente) s.push({ etape: 'note_vente_emise', par: 'systeme', quand: t(b.creeLe + 60), details: { numero: b.noteVente } });
       return s;
+    },
+    // Ouvre la note de vente PDF d'un achat de pro (fichier privé)
+    async ouvrirNoteVente(numero: string) {
+      if (MODE_DEMO) { erreur(new Error('Démo : la note de vente PDF est créée par le serveur, une fois l’appli branchée.')); return; }
+      try {
+        const lien = await B.lienNoteVente(numero);
+        if (Platform.OS === 'web') window.open(lien, '_blank'); else await (await import('react-native')).Linking.openURL(lien);
+      } catch (err) { erreur(err); }
     },
     // Ouvre la facture PDF d'un pro (fichier privé)
     async ouvrirFacture(numero: string) {
@@ -649,7 +729,7 @@ function useMagasin() {
         const b = x.bons.find((y) => y.code === code)!;
         b.lignes.forEach((l, i) => { if (l.format === 'lot') l.nombre = poids[i]; else l.kg = poids[i]; });
         b.montantPaye = montantPaye(b.lignes, b.livraison?.frais ?? 0);
-        b.statut = 'retire'; if (b.pro) b.facture = 'FA-DEMO-' + code.replace('R-', '').padStart(6, '0'); return x;
+        b.statut = 'retire'; if (b.pro) { b.facture = 'FA-DEMO-' + code.replace('R-', '').padStart(6, '0'); b.noteVente = 'NV-DEMO-' + code.replace('R-', '').padStart(6, '0'); } return x;
       });
       return true;
     },
@@ -657,12 +737,18 @@ function useMagasin() {
     // ───────── Mon compte (données personnelles) ─────────
     // Pêcheurs favoris : alerte à chaque arrivage ou sortie annoncée
     async suivreEtal(etalId: string, oui: boolean) {
+      if (oui) mesurer('suivre_pecheur');
       maj((x) => ({ ...x, favoris: oui ? [...new Set([...x.favoris, etalId])] : x.favoris.filter((f) => f !== etalId) }));
       if (!MODE_DEMO) { try { await B.suivreEtal(etalId, oui); } catch (err) { erreur(err); } }
     },
     async suivre(espece: string, oui: boolean) {
+      if (oui) mesurer('poisson_prefere');
       maj((x) => ({ ...x, suivis: oui ? [...new Set([...x.suivis, espece])] : x.suivis.filter((s) => s !== espece) }));
       if (!MODE_DEMO) { try { await B.suivre(espece, oui); } catch (err) { erreur(err); } }
+    },
+    async choisirAlertes(v: 'tous' | 'favoris') {
+      maj((x) => ({ ...x, alertesDe: v }));
+      if (!MODE_DEMO) { try { await B.choisirAlertes(v); } catch (err) { erreur(err); } }
     },
     async exporterDonnees(): Promise<object | null> {
       if (MODE_DEMO) { const x = ref.current; return { exporte_le: new Date().toISOString(), mode: 'démo (données stockées sur ce téléphone uniquement)', session: x.session, bons: x.bons.filter((b) => b.client === 'Vous'), conversations: Object.values(x.convs).filter((c) => c.client === 'Vous'), especes_suivies: x.suivis }; }
@@ -680,17 +766,21 @@ function useMagasin() {
     depuis: (t: Etal) => { const d = e.horloge - t.debarque; if (d < 0 || d > 20 * 60) return 'hier ou avant'; return d < 60 ? 'il y a ' + d + ' min' : 'il y a ' + Math.floor(d / 60) + ' h' + (d % 60 ? ' ' + String(d % 60).padStart(2, '0') : ''); },
     km: (t: Etal) => distanceKm(PORTS[e.commune] ?? PORTS['Le Robert'], PORTS[t.port] ?? PORTS['Le Robert']),
     minPrix: (t: Etal) => { const d = t.produits.filter((p) => disponible(p) && p.format !== 'lot'); return d.length ? Math.min(...d.map((p) => p.prixKg)) : null; },
-    kgPanier: (etalId: string, produitId: string) => (e.panier?.etalId === etalId ? e.panier.lignes.find((l) => l.produitId === produitId)?.kg ?? 0 : 0),
+    kgPanier: (etalId: string, produitId: string, coupe?: string) => (e.panier?.etalId === etalId ? e.panier.lignes.find((l) => l.produitId === produitId && (!coupe || l.preparation === coupe))?.kg ?? 0 : 0),
     nombrePanier: (etalId: string, produitId: string) => (e.panier?.etalId === etalId ? e.panier.lignes.find((l) => l.produitId === produitId)?.nombre ?? 0 : 0),
     pieceDansPanier: (etalId: string, produitId: string, pieceId: string) => !!(e.panier?.etalId === etalId && e.panier.lignes.some((l) => l.produitId === produitId && l.pieceId === pieceId)),
     creneaux: creneauxDe,
     mesBons: () => e.bons.filter((b) => b.client === 'Vous').slice().reverse(),
     mesDemandes: () => e.demandes.filter((d) => d.auteur === 'Vous'),
     // un pro ne voit pas ses propres besoins ici ; en démo, le pêcheur voit aussi ceux publiés depuis ce téléphone
-    demandesOuvertes: () => e.demandes.filter((d) => d.statut === 'ouverte' && !(e.session?.pro && d.auteur === 'Vous')),
+    demandesOuvertes: () => e.demandes.filter((d) => d.statut === 'ouverte' && !(e.session?.role === 'client' && d.auteur === 'Vous')),
     bonsPecheur: (etalId?: string) => e.bons.filter((b) => b.etalId === etalId && b.statut !== 'a_payer' && b.statut !== 'annule'),
     sortie: (etalId?: string) => e.sorties.find((s) => s.etalId === etalId && s.statut === 'annoncee'),
     sortiesOuvertes: () => e.sorties.filter((s) => s.statut === 'annoncee' && s.etalId !== e.session?.etalId),
+    initiationsOuvertes: () => e.initiations.filter((i) => i.actif && i.etalId !== e.session?.etalId),
+    monInitiation: () => e.initiations.find((i) => i.etalId === e.session?.etalId),
+    maDemandeInitiation: (initiationId: string) => e.demandesInitiation.find((d) => d.mienne && d.initiationId === initiationId),
+    demandesInitiationEtal: (etalId?: string) => e.demandesInitiation.filter((d) => d.etalId === etalId && !d.mienne),
     mesPrecommandes: () => e.precommandes.filter((p) => p.mienne),
     precommandesEtal: (etalId?: string) => e.precommandes.filter((p) => p.etalId === etalId && !p.mienne),
     nonLusClient: () => Object.values(e.convs).filter((c) => c.client === 'Vous' && !c.luClient).length,

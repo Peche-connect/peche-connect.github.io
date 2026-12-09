@@ -3,11 +3,14 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // ───────── Listes fermées (aucun texte libre affiché aux autres sans contrôle) ─────────
-export const ESPECES = ['Thon jaune', 'Bonite', 'Dorade coryphène', 'Balaou', 'Vivaneau', 'Colas', 'Coulirou', 'Thazard', 'Chatrou', 'Langouste', 'Lambi', 'Poisson volant'];
+export const ESPECES = ['Thon jaune', 'Bonite', 'Marlin bleu', 'Dorade coryphène', 'Thazard', 'Thazard rayé', 'Thazard blanc', 'Saumon caraïbe', 'Carangue', 'Barracuda', 'Requin', 'Raie', 'Vivaneau', 'Poisson rouge', 'Colas', 'Corbillon', 'Poisson feuille', 'Bourse', 'Coulirou', 'Balaou', 'Poisson volant', 'Petits poissons', 'Chatrou', 'Langouste', 'Lambi'];
 export const PREPARATIONS = ['Entier', 'Entière', 'Vendu entier', 'Vivante', 'Nettoyé', 'Écaillé et vidé', 'En tranches', 'En filets', 'En darnes'];
 export const PORTS = ['Grand-Rivière', 'Basse-Pointe', 'Le Marigot', 'Tartane', 'Trinité', 'Le Robert', 'Le François', 'Le Vauclin', 'Le Marin',
   'Sainte-Anne', 'Sainte-Luce', 'Le Diamant', 'Les Anses-d’Arlet', 'Les Trois-Îlets', 'Ducos', 'Le Lamentin', 'Fort-de-France', 'Fond Lahaye',
-  'Case-Pilote', 'Belle-Fontaine', 'Le Carbet', 'Saint-Pierre', 'Le Prêcheur'];
+  'Case-Pilote', 'Belle-Fontaine', 'Le Carbet', 'Saint-Pierre', 'Le Prêcheur',
+  // Guadeloupe, Saint-Martin, Saint-Barthélemy (lancement dans toutes les Petites Antilles françaises)
+  'Pointe-à-Pitre', 'Le Moule', 'Saint-François', 'Sainte-Anne (Guadeloupe)', 'Port-Louis', 'Deshaies', 'Bouillante', 'Vieux-Fort', 'Basse-Terre',
+  'Les Saintes (Terre-de-Haut)', 'Marie-Galante (Grand-Bourg)', 'La Désirade', 'Marigot', 'Grand-Case', 'Quartier d’Orléans', 'Gustavia', 'Lorient (Saint-Barthélemy)'];
 export const TYPES_PRO = ['Restaurant', 'Poissonnerie', 'Revendeur', 'Traiteur'];
 export const CODE_BON = /^R-\d{1,9}$/;
 
@@ -40,12 +43,26 @@ export const sousTotal = (lignes: Ligne[]) => lignes.reduce((s, l) => s + valeur
 // Empreinte bloquée à la réservation : lignes pesées + marge, lots au prix fixe, frais de service, livraison
 export const montantBloque = (r: R, lignes: Ligne[], fraisLivraison = 0) =>
   arrondi(arrondi(sousTotal(lignes.filter((l) => l.format !== 'lot')) * (1 + r.margeEmpreinte) + sousTotal(lignes.filter((l) => l.format === 'lot')) + r.fraisService) + fraisLivraison);
-// À la pesée : poids réel + frais ; part de la plateforme = commission + frais de service + livraison
-export function montantsPesee(r: R, lignesPesees: Ligne[], fraisLivraison = 0) {
+// À la pesée : poids réel + frais ; part de la plateforme = commission + frais de service + livraison par chauffeur.
+// Livraison faite par le pêcheur lui-même : son surcoût lui revient en entier (aucune commission dessus).
+export function montantsPesee(r: R, lignesPesees: Ligne[], fraisLivraison = 0, livreParPecheur = false) {
   const st = sousTotal(lignesPesees);
   const total = arrondi(st + r.fraisService + fraisLivraison);
-  const plateforme = arrondi(st * r.commissionPct + r.fraisService + fraisLivraison);
+  const plateforme = arrondi(st * r.commissionPct + r.fraisService + (livreParPecheur ? 0 : fraisLivraison));
   return { total, plateforme, pourLePecheur: arrondi(total - plateforme) };
+}
+
+// Livraison proposée par le pêcheur (facultative) : où, à quelle heure (facultatif), surcoût (0 à 30 €)
+export type LivraisonPecheur = { zone: string; heure: string | null; frais: number };
+export function livraisonPecheurValide(x: unknown): LivraisonPecheur | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  const zone = masquerNumeros(normaliser(o.zone).slice(0, 60)).texte;
+  if (zone.length < 2) return null;
+  const heure = normaliser(o.heure).slice(0, 20);
+  const frais = Math.round(Number(o.frais ?? 0) * 2) / 2;
+  if (!(frais >= 0 && frais <= 30)) return null;
+  return { zone, heure: heure ? masquerNumeros(heure).texte : null, frais };
 }
 
 // ───────── Créneaux de retrait (liste fermée, calculée comme dans l'appli) ─────────

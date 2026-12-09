@@ -105,9 +105,9 @@ describe('Réservation et paiement', () => {
     assert.equal(b.statut, 'en_attente_paiement'); assert.equal(b.montantBloque, 27.3);
     assert.equal((await lire('etals/' + etalId)).produits[0].dispoKg, 8.5);
   });
-  test('quantité plafonnée pour un particulier', async () => {
+  test('pas de limite de kilos pour un particulier : seul le stock compte', async () => {
     const produit = (await lire('etals/' + etalId)).produits[0];
-    await assert.rejects(appeler('autre', 'creerReservation', { etalId, lignes: [{ produitId: produit.id, kg: 8.5, preparation: 'Entier' }, { produitId: produit.id, kg: 8, preparation: 'Entier' }], creneau: 'Avant 10 h' }), /Plus assez|Au plus 10 kg/);
+    await assert.rejects(appeler('autre', 'creerReservation', { etalId, lignes: [{ produitId: produit.id, kg: 8.5, preparation: 'Entier' }, { produitId: produit.id, kg: 8, preparation: 'Entier' }], creneau: 'Avant 10 h' }), /Plus assez/);
   });
   test('impossible de réserver plus que le stock', async () => {
     const produit = (await lire('etals/' + etalId)).produits[0];
@@ -166,6 +166,42 @@ describe('Réservation et paiement', () => {
   });
 });
 
+describe('Livraison par le pêcheur (sans commission sur le surcoût)', () => {
+  let cl, qrl;
+  test('seul le pêcheur règle sa livraison ; surcoût limité à 30 €', async () => {
+    await assert.rejects(appeler('client', 'reglerLivraison', { livraison: { zone: 'Le Lamentin', frais: 5 } }), /Réservé aux pêcheurs/);
+    await assert.rejects(appeler('pecheur', 'reglerLivraison', { livraison: { zone: 'Le Lamentin', frais: 100 } }), /Livraison invalide/);
+    const r = await appeler('pecheur', 'reglerLivraison', { livraison: { zone: 'Le Lamentin 0696123456', heure: 'Vers 11 h', frais: 5 } });
+    assert.equal(r.livraison.frais, 5); assert.equal(r.livraison.heure, 'Vers 11 h');
+    assert.doesNotMatch((await lire('etals/' + etalId)).livraison.zone, /0696/, 'numéro masqué');
+  });
+  test('le client coche la livraison : adresse obligatoire, surcoût ajouté', async () => {
+    const produit = (await lire('etals/' + etalId)).produits[0];
+    const lignes = [{ produitId: produit.id, kg: 1, preparation: 'En tranches' }];
+    await assert.rejects(appeler('autre', 'creerReservation', { etalId, lignes, creneau: 'Avant 10 h', livraison: true, adresse: '' }), /adresse de livraison/);
+    const r = await appeler('autre', 'creerReservation', { etalId, lignes, creneau: 'Avant 10 h', livraison: true, adresse: '12 rue Schoelcher, Le Lamentin' });
+    cl = r.code;
+    const b = await lire('bons/' + cl);
+    assert.equal(b.livraison.par, 'pecheur'); assert.equal(b.livraison.frais, 5); assert.equal(b.creneau, 'Livraison vers 11 h');
+    assert.equal(b.montantBloque, 23.5);
+    const sid = (await lire('bonsSecrets/' + cl)).stripeSession;
+    await webhook({ type: 'checkout.session.completed', data: { object: { id: sid, object: 'checkout.session', status: 'complete', amount_total: 2350, payment_intent: 'pi_livr', metadata: { code: cl } } } });
+    assert.equal((await lire('bons/' + cl)).statut, 'reserve');
+  });
+  test('pesée : le surcoût va entièrement au pêcheur', async () => {
+    qrl = await appeler('autre', 'monQr', { code: cl });
+    const r = await appeler('pecheur', 'validerPesee', { code: cl, poids: [1], preuve: qrl.codeRetrait });
+    assert.equal(r.montantPaye, 21.9);
+    const premier = await lire('bons/' + code), b = await lire('bons/' + cl);
+    const pct = (premier.commission - 0.9) / 22.4;
+    assert.ok(Math.abs(b.commission - (16 * pct + 0.9)) < 0.02, 'commission calculée sans le surcoût de livraison');
+  });
+  test('le pêcheur arrête la livraison', async () => {
+    await appeler('pecheur', 'reglerLivraison', { livraison: null });
+    assert.equal((await lire('etals/' + etalId)).livraison, undefined);
+  });
+});
+
 describe('Messagerie', () => {
   const conv = () => etalId + '_' + comptes.client.uid;
   test('un numéro de téléphone tapé est masqué AVANT d’être enregistré', async () => {
@@ -221,12 +257,18 @@ describe('Messagerie', () => {
 describe('Besoins des professionnels', () => {
   test('un pêcheur accepte le besoin d’un pro : commande à régler', async () => {
     await compte('pro');
-    await appeler('pro', 'choisirRole', { role: 'pro', prenom: 'Arlette', pro: { raison: 'Chez Tante Arlette', type: 'Restaurant', siret: '123 456 789 00015', commune: 'Le Robert' } });
+    await appeler('pro', 'choisirRole', { role: 'pro', prenom: 'Arlette', pro: { raison: 'Chez Tante Arlette', type: 'Restaurant', siret: '123 456 789 00015', commune: 'Le Robert', numeroAcheteur: '972-pa-0123' } });
     assert.equal((await lire('pros/' + comptes.pro.uid)).siretVerifie, true, 'SIRET confirmé par le répertoire des entreprises');
     assert.equal((await lire('pros/' + comptes.pro.uid)).siretNom, 'CHEZ TANTE ARLETTE');
     await compte('pro'); // relire le rôle « pro »
     await assert.rejects(appeler('pro', 'posterDemande', { espece: 'Thon 0696', kg: 15, prixMaxKg: 13, pour: 'Demain' }), /Espèce inconnue/);
-    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 15, prixMaxKg: 13, pour: 'Demain' }), /professionnels/);
+    // précommande d'un particulier : pas de limite de kilos (seulement le plafond technique), au plus 14 jours à l'avance, jamais de livraison
+    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 5000, prixMaxKg: 13, pour: 'Demain' }), /Quantité/);
+    await assert.rejects(appeler('client', 'posterDemande', { espece: 'Thon jaune', kg: 3, prixMaxKg: 13, pour: '2099-01-01' }), /Jour invalide/);
+    const pc = await appeler('client', 'posterDemande', { espece: 'Vivaneau', kg: 3, prixMaxKg: 18, pour: 'Demain', livraison: true });
+    const dpc = await lire('demandes/' + pc.id);
+    assert.equal(dpc.particulier, true); assert.equal(dpc.proType, 'Particulier'); assert.equal(dpc.livraison, false);
+    await db.doc('demandes/' + pc.id).update({ statut: 'annulee' });
     const { id } = await appeler('pro', 'posterDemande', { espece: 'Thon jaune', kg: 15, prixMaxKg: 13, pour: 'Demain', note: 'Rappelez au 0696 12 34 56' });
     const dem = await lire('demandes/' + id);
     assert.equal(dem.proRaison, 'Chez Tante Arlette'); assert.ok(!dem.note.includes('0696'), 'note masquée');
@@ -257,9 +299,17 @@ describe('Besoins des professionnels', () => {
     assert.equal(f.totalTtc, 190.7); assert.equal(f.poisson.ttc, 189.8); assert.equal(f.services.ttc, 0.9);
     assert.equal(f.acheteur.siret, '12345678900015'); assert.equal(f.vendeur.immatriculation, 'MQ 123456');
     assert.equal(f.pdf, true, 'PDF archivé');
+    // note de vente du premier acheteur : numérotée, figée, à transmettre sous 24 h, PDF archivé
+    const nv = (await lire('bons/' + code2)).noteVente;
+    assert.match(nv, new RegExp('^NV-' + new Date().getFullYear() + '-000001$'));
+    const note = await lire('notesVente/' + nv);
+    assert.equal(note.acheteur.numeroAcheteur, '972-PA-0123', 'numéro d’enregistrement d’acheteur');
+    assert.equal(note.vendeur.immatriculation, 'MQ 123456'); assert.equal(note.lignes[0].fao, 'YFT'); assert.equal(note.totalKg, 14.6);
+    assert.equal(new Date(note.aTransmettreAvant) - new Date(note.venduLe), 24 * 3600_000, 'à transmettre sous 24 h');
+    assert.equal(note.transmise, false); assert.equal(note.pdf, true, 'PDF archivé');
     const suivi = await db.collection('bons/' + code2 + '/historique').orderBy('n').get();
-    assert.deepEqual(suivi.docs.map((d) => d.data().etape), ['commande_creee', 'payee', 'retiree', 'facture_emise']);
-    assert.deepEqual(suivi.docs.map((d) => d.data().par), ['pecheur', 'stripe', 'pecheur', 'systeme']);
+    assert.deepEqual(suivi.docs.map((d) => d.data().etape), ['commande_creee', 'payee', 'retiree', 'facture_emise', 'note_vente_emise']);
+    assert.deepEqual(suivi.docs.map((d) => d.data().par), ['pecheur', 'stripe', 'pecheur', 'systeme', 'systeme']);
     assert.equal((await verifierSuivi(code2)).valide, true);
   });
   test('une étape modifiée après coup se voit (chaîne d’empreintes)', async () => {
@@ -276,6 +326,9 @@ describe('Besoins des professionnels', () => {
     const { emettreFacture } = require('../functions/lib/factures.js');
     assert.equal(await emettreFacture(code2), null);
     assert.equal((await db.collection('factures').get()).size, 1);
+    const { emettreNoteVente } = require('../functions/lib/notesVente.js');
+    assert.equal(await emettreNoteVente(code2), null, 'note de vente jamais émise deux fois');
+    assert.equal((await db.collection('notesVente').get()).size, 1);
   });
 });
 
@@ -487,7 +540,7 @@ describe('Protections contre les abus', () => {
   });
   test('SIRET : chiffres faux ou établissement fermé refusés, inconnu mis en attente', async () => {
     await compte('pro2');
-    const pro = (siret) => ({ role: 'pro', prenom: 'Lucie', pro: { raison: 'Le Comptoir', type: 'Restaurant', siret, commune: 'Le Robert' } });
+    const pro = (siret) => ({ role: 'pro', prenom: 'Lucie', pro: { raison: 'Le Comptoir', type: 'Restaurant', siret, commune: 'Le Robert', numeroAcheteur: 'MQ-0042' } });
     await assert.rejects(appeler('pro2', 'choisirRole', pro('12345678900012')), /n’existe pas/);
     await assert.rejects(appeler('pro2', 'choisirRole', pro('98765432100015')), /fermé/);
     await appeler('pro2', 'choisirRole', pro('55500011100024'));
@@ -554,6 +607,17 @@ describe('Espace équipe', () => {
     assert.ok(t.factures.length >= 1);
     const f = await appeler('equipe', 'equipeFacture', { numero: t.factures[0].numero });
     assert.equal(Buffer.from(f.pdf, 'base64').subarray(0, 4).toString(), '%PDF');
+  });
+  test('notes de vente : listées à transmettre, PDF téléchargeable, puis marquées transmises', async () => {
+    const t = await appeler('equipe', 'equipeTableau', {});
+    assert.ok(t.notesVente.length >= 1);
+    const n = t.notesVente[0].numero;
+    const f = await appeler('equipe', 'equipeFacture', { numero: n });
+    assert.equal(Buffer.from(f.pdf, 'base64').subarray(0, 4).toString(), '%PDF');
+    await assert.rejects(appeler('pro', 'equipeNoteTransmise', { numero: n }));
+    await appeler('equipe', 'equipeNoteTransmise', { numero: n });
+    assert.equal((await lire('notesVente/' + n)).transmise, true);
+    assert.ok(!(await appeler('equipe', 'equipeTableau', {})).notesVente.some((x) => x.numero === n));
   });
 });
 
@@ -668,5 +732,62 @@ describe('Mon compte (RGPD)', () => {
     assert.equal(b.clientId, null); assert.equal(b.clientPrenom, 'Compte supprimé');
     assert.equal(await lire('profils/' + comptes.client.uid), undefined);
     assert.equal(await lire('conversations/' + etalId + '_' + comptes.client.uid), undefined);
+  });
+});
+
+describe('Mesure d’audience anonyme', () => {
+  test('sans compte : seuls les compteurs de la liste fermée sont écrits, sans identifiant', async () => {
+    const r = await fetch(FONCTIONS + 'mesurer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: { mesures: [
+      { e: 'visite' }, { e: 'page', p: 'etal' }, { e: 'page', p: 'etal' }, { e: 'ajout_panier' }, { e: 'pirate', p: 'x' }, { e: 'page', p: '../secret' }, { e: 'visite', nom: 'Sophie' }] } }) });
+    assert.equal(r.status, 200);
+    const docs = (await db.collection('statistiques').get()).docs;
+    assert.equal(docs.length, 1);
+    const s = docs[0].data();
+    assert.deepEqual(Object.keys(s).sort(), ['e', 'p']);
+    assert.equal(s.e.visite, 2); assert.equal(s.e.ajout_panier, 1); assert.equal(s.p.etal, 2);
+    assert.equal(s.e.pirate, undefined); assert.equal(Object.keys(s.p).length, 1);
+  });
+  test('lecture réservée à l’équipe', async () => {
+    await assert.rejects(appeler('pecheur', 'equipeStats', {}), /Réservé à l’équipe/);
+    await compte('equipe');
+    const r = await appeler('equipe', 'equipeStats', {});
+    assert.equal(r.jours.length, 1); assert.equal(r.jours[0].e.visite, 2);
+  });
+});
+
+describe('Tonton Mano : l’équipe répond dans le chat', () => {
+  const publique = async (fonction, data) => (await (await fetch(FONCTIONS + fonction, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) })).json());
+  let fil;
+  test('un visiteur sans compte confie sa question ; seule l’empreinte du jeton est gardée', async () => {
+    const r = await publique('aideOuvrir', { email: 'Marie@Exemple.fr', question: 'Vous faites des prix pour 40 kg ?', echange: ['Visiteur : bonjour'] });
+    fil = r.result;
+    assert.match(fil.id, /^[A-Za-z0-9]{20}$/); assert.match(fil.jeton, /^[a-f0-9]{48}$/);
+    const d = await lire('aide/' + fil.id);
+    assert.equal(d.email, 'marie@exemple.fr'); assert.equal(d.statut, 'ouverte'); assert.notEqual(d.jetonHash, fil.jeton);
+    assert.equal(JSON.stringify(d).includes(fil.jeton), false);
+  });
+  test('e-mail invalide : refusé', async () => {
+    const r = await publique('aideOuvrir', { email: 'pas-un-mail', question: 'Bonjour bonjour' });
+    assert.match(r.error.message, /e-mail/);
+  });
+  test('liste et réponse réservées à l’équipe', async () => {
+    await assert.rejects(appeler('client', 'equipeAide', {}), /Réservé à l’équipe/);
+    await assert.rejects(appeler('client', 'equipeAideRepondre', { id: fil.id, texte: 'Pirate' }), /Réservé à l’équipe/);
+    const l = await appeler('equipe', 'equipeAide', {});
+    assert.equal(l.fils[0].id, fil.id); assert.equal(l.fils[0].email, 'marie@exemple.fr');
+    await appeler('equipe', 'equipeAideRepondre', { id: fil.id, texte: 'Oui, on vous met en relation avec un pêcheur du Robert.' });
+  });
+  test('le visiteur voit la réponse avec son jeton, pas sans', async () => {
+    const r = (await publique('aideSuivre', { fils: [fil, { id: fil.id, jeton: 'a'.repeat(48) }] })).result;
+    assert.equal(r.fils.length, 1);
+    assert.equal(r.fils[0].statut, 'repondue');
+    assert.deepEqual(r.fils[0].messages.map((m) => m.de), ['visiteur', 'equipe']);
+    assert.equal(JSON.stringify(r).includes('equipe@test'), false); // l'adresse du membre de l'équipe reste privée
+  });
+  test('le visiteur peut répondre ; personne ne lit la collection depuis l’appli', async () => {
+    assert.equal((await publique('aideEcrire', { ...fil, texte: 'Super, merci !' })).result.ok, true);
+    assert.equal((await lire('aide/' + fil.id)).statut, 'ouverte');
+    const r = await publique('aideEcrire', { id: fil.id, jeton: 'b'.repeat(48), texte: 'Pirate' });
+    assert.ok(r.error);
   });
 });

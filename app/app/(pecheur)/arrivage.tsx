@@ -4,18 +4,23 @@ import { Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IcCompte, IcPhoto } from '../../src/components/icones';
 import { Bouton, Chip, Feuille, Logo, Rond, Stepper, T } from '../../src/components/ui';
-import { ESPECES } from '../../src/data/demo';
 import { fermeture } from '../../src/data/fermetures';
 import { euro, heure, kg } from '../../src/format';
 import { changer as changerTaille, useEchelle } from '../../src/taille';
-import { ENGINS, enginDefaut } from '../../src/data/especes';
+import { ENGINS, enginDefaut, VIGILANCE } from '../../src/data/especes';
 import { partagerAutre, partagerImage, partagerWhatsApp } from '../../src/partage';
-import { disponible, NOMS_FORMATS, produitParDefaut, stockKg } from '../../src/formats';
+import { CHOIX_ARRIVAGE, disponible, NOMS_FORMATS, produitParDefaut, stockKg } from '../../src/formats';
 import type { Format, Produit, TypePortion } from '../../src/types';
 import { useApp } from '../../src/store';
+import { ReglageLivraison } from '../../src/components/ReglageLivraison';
 import { couleurs as c } from '../../src/theme';
 
 type L = Omit<Produit, 'id'>;
+// Coupes que le pêcheur peut proposer (liste fermée aussi côté serveur : functions/src/regles.ts), supplément au kilo par défaut
+const COUPES = ['Entier', 'Écaillé et vidé', 'En tranches', 'En darnes', 'En filets'];
+// un poisson vendu à la pièce part entier (ou vidé) ; les découpes au poids exact se vendent au kilo
+const COUPES_PIECE = ['Entier', 'Écaillé et vidé'];
+const SUPPLEMENT_COUPE: Record<string, number> = { 'Écaillé et vidé': 1, 'En darnes': 2, 'En filets': 4 };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 let n = 0; const nouvelId = () => 'n' + Date.now().toString(36) + (n++);
 
@@ -84,6 +89,7 @@ export default function Arrivage() {
             {photo ? <Image source={{ uri: photo.uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, opacity: 0.35 }} resizeMode="cover" /> : null}
             <IcPhoto /><T gras>{photo ? 'Photo ajoutée ✓' : 'Photo de la pêche'}</T>
           </Pressable>
+          <ReglageLivraison etal={e} />
         </View>
         {info ? <T gras style={{ color: c.marine, marginBottom: 4 }}>{info}</T> : null}
         {lignes.map((l, i) => (
@@ -98,10 +104,41 @@ export default function Arrivage() {
             <Pressable onPress={() => setEnginDe(i)} accessibilityRole="button" accessibilityLabel={'Engin de pêche pour ' + l.espece}>
               <T gris petit>Pêché avec : <T gras petit>{(l.engin || enginDefaut(l.espece)).toLowerCase()}</T> · <T gras petit style={{ color: c.marine }}>changer</T></T>
             </Pressable>
+            {VIGILANCE[l.espece] ? <T petit style={{ color: c.alerte }}>Attention : {VIGILANCE[l.espece]}</T> : null}
             {l.format !== 'lot' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <T gris style={{ width: 92 }}>Prix au kilo</T>
                 <Reglage label="le prix" valeur={euro(l.prixKg) + '/kg'} onMoins={() => maj(i, (x) => ({ ...x, prixKg: Math.max(1, x.prixKg - 0.5) }))} onPlus={() => maj(i, (x) => ({ ...x, prixKg: x.prixKg + 0.5 }))} />
+              </View>
+            ) : null}
+            {(l.format === 'kilo' || l.format === 'piece') && l.espece !== 'Langouste' ? (
+              <View style={{ gap: 8 }}>
+                <T gris>Coupes proposées (le client choisit) :</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {(l.format === 'piece' ? COUPES_PIECE : COUPES).map((nom) => {
+                    const pris = l.preparations.some((x) => x.nom === nom);
+                    return <Chip key={nom} titre={(pris ? '✓ ' : '') + nom} actif={pris} onPress={() => maj(i, (x) => {
+                      const a = x.preparations.filter((y) => y.nom !== nom);
+                      if (pris) return a.length ? { ...x, preparations: a } : x; // au moins une coupe
+                      return { ...x, preparations: [...x.preparations, { nom, supplementKg: SUPPLEMENT_COUPE[nom] ?? 0 }].sort((m, o) => COUPES.indexOf(m.nom) - COUPES.indexOf(o.nom)) };
+                    })} />;
+                  })}
+                </View>
+                {l.preparations.filter((x) => (l.format === 'piece' ? COUPES_PIECE : COUPES).includes(x.nom)).map((pp) => (
+                  <View key={pp.nom} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <T gras style={{ width: 120 }}>{pp.nom}</T>
+                    <Reglage label={'le supplément ' + pp.nom} valeur={pp.supplementKg ? '+' + euro(pp.supplementKg) + '/kg' : 'sans supplément'}
+                      onMoins={() => maj(i, (x) => ({ ...x, preparations: x.preparations.map((y) => (y.nom === pp.nom ? { ...y, supplementKg: Math.max(0, y.supplementKg - 0.5) } : y)) }))}
+                      onPlus={() => maj(i, (x) => ({ ...x, preparations: x.preparations.map((y) => (y.nom === pp.nom ? { ...y, supplementKg: Math.min(50, y.supplementKg + 0.5) } : y)) }))} />
+                  </View>
+                ))}
+                <T gris petit>Le supplément s’ajoute au prix au kilo ({euro(l.prixKg)}/kg).</T>
+                {l.format === 'piece' && !lignes.some((y) => y.espece === l.espece && y.format === 'kilo') ? (
+                  <Pressable accessibilityRole="button" onPress={() => setLignes((ls) => { const k = ls.indexOf(l); const d = { ...produitParDefaut(l.espece, 'kilo'), prixKg: l.prixKg, preparations: [{ nom: 'En filets', supplementKg: 4 }, { nom: 'En darnes', supplementKg: 2 }] }; return [...ls.slice(0, k + 1), d, ...ls.slice(k + 1)]; })}
+                    style={{ padding: 12, borderRadius: 12, backgroundColor: c.doux }}>
+                    <T>Vendre aussi des <T tresGras>filets ou des darnes au poids</T> (le client choisit ses kilos) ›</T>
+                  </Pressable>
+                ) : null}
               </View>
             ) : null}
             {l.format === 'kilo' ? (
@@ -176,6 +213,15 @@ export default function Arrivage() {
             </Pressable>
           );
         })()}
+        {(() => {
+          const ini = app.monInitiation(); const n = app.demandesInitiationEtal(e.id).filter((d) => d.statut === 'envoyee').length;
+          return (
+            <Pressable onPress={() => router.push('/mon-initiation')} accessibilityRole="button" style={{ borderWidth: 1, borderColor: n ? c.marine : c.ligne, borderRadius: 12, padding: 12, gap: 2 }}>
+              <T tresGras>{ini ? 'Votre initiation' + (n ? ' · ' + n + ' demande' + (n > 1 ? 's' : '') : ini.actif ? ' · en ligne' : ' · en pause') + ' ›' : 'Faire découvrir votre métier ? Proposez une initiation ›'}</T>
+              <T gris petit>{ini ? ini.titre : 'Si vous le souhaitez : une sortie découverte, à vos dates et à votre prix.'}</T>
+            </Pressable>
+          );
+        })()}
         <View style={{ backgroundColor: c.doux, borderRadius: 12, padding: 12, gap: 4 }}>
           <T gris>Vos prix et quantités d’hier sont déjà remplis.</T>
           <T gris petit>Une même espèce peut être vendue de deux façons : par exemple des dorades entières à la pièce et des filets en barquettes.</T>
@@ -214,15 +260,18 @@ export default function Arrivage() {
         </View>
       </Feuille>
       <Feuille visible={ajout} onFermer={() => setAjout(false)} titre="Ajouter une espèce">
-        {ESPECES.map((x) => {
-          const f = fermeture(x); // période de fermeture : vente bloquée
-          return (
-            <Pressable key={x} disabled={!!f} onPress={() => { setLignes((ls) => [...ls, produitParDefaut(x)]); setAjout(false); }}
-              style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: c.ligne, opacity: f ? 0.5 : 1 }}>
-              <View style={{ flex: 1 }}><T tresGras>{x}</T>{f ? <T petit style={{ color: c.alerte }}>{f.motif}</T> : null}</View><T tresGras>{f ? 'Fermé' : '+'}</T>
-            </Pressable>
-          );
-        })}
+        {CHOIX_ARRIVAGE.map((g) => (
+          <View key={g.groupe} style={{ marginBottom: 14 }}>
+            <T gras gris petit style={{ letterSpacing: 0.5, marginBottom: 8 }}>{g.groupe.toUpperCase()}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {g.choix.map((x) => {
+                const f = fermeture(x.espece); // période de fermeture : vente bloquée
+                return <Chip key={x.nom} titre={f ? x.nom + ' · fermé' : x.nom} onPress={f ? undefined : () => { setLignes((ls) => [...ls, produitParDefaut(x.espece, x.format)]); setAjout(false); }} />;
+              })}
+            </View>
+          </View>
+        ))}
+        {CHOIX_ARRIVAGE.some((g) => g.choix.some((x) => fermeture(x.espece))) ? <T petit style={{ color: c.alerte }}>« fermé » : période de fermeture, vente bloquée.</T> : null}
       </Feuille>
     </SafeAreaView>
   );

@@ -24,3 +24,15 @@ export const FRAIS_LIVRAISON = 15;
 
 export const TVA_PRODUITS_MER = 0.021; // taux réduit Martinique : à confirmer avec un comptable
 export const detailTva = (ttc: number) => { const ht = Math.round((ttc / (1 + TVA_PRODUITS_MER)) * 100) / 100; return { ht, tva: Math.round((ttc - ht) * 100) / 100, ttc }; };
+
+// Précommandes : jour choisi (« Aujourd’hui », « Demain » ou AAAA-MM-JJ), heure de Martinique (UTC−4)
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+export const jourIso = (decalage = 0) => new Date(Date.now() - 4 * 3600e3 + decalage * 86400e3).toISOString().slice(0, 10);
+export function nomJour(pour: string) {
+  if (pour === 'Aujourd’hui' || pour === jourIso(0)) return 'Aujourd’hui';
+  if (pour === 'Demain' || pour === jourIso(1)) return 'Demain';
+  const d = new Date(pour + 'T12:00:00Z'); if (Number.isNaN(d.getTime())) return pour;
+  const j = JOURS[d.getUTCDay()];
+  return j.charAt(0).toUpperCase() + j.slice(1) + ' ' + pour.slice(8, 10) + '/' + pour.slice(5, 7);
+}
+export const creneauPrecommande = (pour: string) => { const n = nomJour(pour); return n === 'Demain' ? 'Demain matin' : n === 'Aujourd’hui' ? n : 'Le ' + n.toLowerCase(); };

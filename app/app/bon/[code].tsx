@@ -6,13 +6,14 @@ import { IcCarte } from '../../src/components/icones';
 import { Itineraire } from '../../src/components/Itineraire';
 import { QR } from '../../src/components/QR';
 import { Suivi } from '../../src/components/Suivi';
+import { EtapesRetrait } from '../../src/components/EtapesRetrait';
+import { Apparition, Bulle } from '../../src/components/Mouvement';
 import { Bouton, EnTete, Feuille, Ligne, Pastille, T, Vide } from '../../src/components/ui';
 import { PORTS } from '../../src/data/demo';
 import { detailTva, euro, kg, TVA_PRODUITS_MER } from '../../src/format';
-import { cleLigne, libelleLigne, preparationLigne, quantiteLigne } from '../../src/formats';
+import { cleLigne, libelleLigne, nomLigne, quantiteLigne } from '../../src/formats';
 import { NoterAchat } from '../../src/components/Avis';
 import { texteRegles } from '../../src/annulation';
-import { mentionsObligatoires } from '../../src/data/especes';
 import { MODE_DEMO, useApp } from '../../src/store';
 import { couleurs as c } from '../../src/theme';
 
@@ -50,9 +51,7 @@ export default function BonEcran() {
         {b.lignes.map((l, i) => <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}><T style={{ flex: 1 }}>{libelleLigne(l)}</T><T tresGras>{quantiteLigne(l, false)}</T></View>)}
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T gris>Montant bloqué (max)</T><T tresGras>{euro(b.montantBloque)}</T></View>
         {b.origine === 'sortie' ? <T gras>Réservé avant la sortie : le pêcheur est rentré, votre part est mise de côté. Payez dans l’heure pour la garder.</T> : null}
-        <T gris>Comme pour une réservation, seul le poids réel est débité à la pesée.</T>
         {paye ? null : <Bouton titre={'Payer ' + euro(b.montantBloque) + ' max'} onPress={() => app.payerBon(b.code)} />}
-        <T gris petit>La messagerie avec le pêcheur s’ouvre une fois la commande réglée.</T>
         {retire ? <NoterAchat code={b.code} deja={b.avis} /> : null}
         <Suivi code={b.code} statut={b.statut} />
       </ScrollView>
@@ -63,12 +62,23 @@ export default function BonEcran() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.fond }}>
       <EnTete titre="Votre bon de retrait" sousTitre="Réservation confirmée · payée" fermer />
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        {retire ? null : (
+        <Apparition decalage={10}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 12 }}>
-            <Image source={require('../../assets/personnage/pouce.png')} style={{ width: 70, height: 90 }} resizeMode="contain" accessibilityIgnoresInvertColors />
-            <View style={{ flex: 1, gap: 2 }}><T tresGras style={{ fontSize: 18 }}>C’est réservé !</T><T gris>Montrez ce code au pêcheur au moment du retrait.</T></View>
+            <View style={{ width: 70, height: 90 }}>
+              <Image source={retire ? require('../../assets/personnage/hd/paquet.png') : require('../../assets/personnage/hd/pouce-ok.png')} style={{ width: 70, height: 90 }} resizeMode="contain" accessibilityIgnoresInvertColors />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Bulle texte={retire ? 'Merci et bon appétit !' : 'À tout à l’heure !'} delai={700} style={{ position: 'relative', alignSelf: 'flex-start', backgroundColor: c.doux, marginBottom: 4 }} />
+              {retire ? <>
+                <T tresGras style={{ fontSize: 18 }}>Bravo, c’est retiré !</T>
+                <T gris>{e.pecheur} vous souhaite bonne dégustation. Payé {euro(b.montantPaye ?? 0)} au poids réel{b.montantBloque > (b.montantPaye ?? 0) ? ', ' + euro(b.montantBloque - (b.montantPaye ?? 0)) + ' libérés' : ''}.</T>
+              </> : <>
+                <T tresGras style={{ fontSize: 18 }}>C’est réservé !</T>
+                <T gris>Montrez ce code au pêcheur.</T>
+              </>}
+            </View>
           </View>
-        )}
+        </Apparition>
         <View style={{ margin: 16, marginBottom: 0, borderWidth: 1, borderColor: c.ligne, borderRadius: 16, padding: 18, gap: 14 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View style={{ gap: 6 }}>
@@ -78,10 +88,10 @@ export default function BonEcran() {
             </View>
             {retire ? null : <QR contenu={qr.lien} />}
           </View>
-          {!retire && qr.pin ? <T gris>Si le QR ne passe pas, dites au pêcheur votre code de retrait : <T tresGras style={{ color: c.texte, letterSpacing: 2 }}>{qr.pin.slice(0, 3) + ' ' + qr.pin.slice(3)}</T>. Ne le donnez qu’au moment de la pesée.</T> : null}
+          {!retire && qr.pin ? <T gris>Sans QR, code de retrait : <T tresGras style={{ color: c.texte, letterSpacing: 2 }}>{qr.pin.slice(0, 3) + ' ' + qr.pin.slice(3)}</T></T> : null}
           <Pastille texte={retire ? 'Retiré · payé ' + euro(b.montantPaye ?? 0) : 'À retirer · en attente de pesée'} style={retire ? { backgroundColor: '#dff3ea' } : { backgroundColor: c.doux }} />
           <Ligne />
-          {b.lignes.map((l) => <View key={cleLigne(l)} style={{ gap: 2 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}><T style={{ flex: 1 }}>{libelleLigne(l)}{preparationLigne(l) ? ', ' + preparationLigne(l) : ''}</T><T tresGras>{quantiteLigne(l, retire)}</T></View><T gris style={{ fontSize: 12 }}>{mentionsObligatoires(l.espece, l.engin)}</T></View>)}
+          {b.lignes.map((l) => <View key={cleLigne(l)} style={{ gap: 2 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}><T style={{ flex: 1 }}>{nomLigne(l)}</T><T tresGras>{quantiteLigne(l, retire)}</T></View></View>)}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T gris>{retire ? 'Payé (poids réel)' : 'Montant bloqué'}</T><T tresGras>{retire ? euro(b.montantPaye ?? 0) : euro(b.montantBloque) + ' max'}</T></View>
           {b.rembourse ? <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T gris>Remboursé</T><T tresGras style={{ color: c.vert }}>{euro(b.rembourse)}</T></View> : null}
         </View>
@@ -96,7 +106,15 @@ export default function BonEcran() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T>TVA {(TVA_PRODUITS_MER * 100).toFixed(1).replace('.', ',')} %</T><T>{euro(t.tva)}</T></View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T tresGras>Total TTC</T><T tresGras>{euro(t.ttc)}</T></View>
               {retire && b.facture ? <Bouton clair titre="Télécharger la facture (PDF)" style={{ marginTop: 6, height: 46 }} onPress={() => app.ouvrirFacture(b.facture!)} /> : null}
-              <T gris petit>{retire ? 'Facture numérotée, gardée 10 ans, dans « Mon compte » aussi.' : 'La facture définitive est établie au poids réel.'} Taux de TVA à confirmer avec le comptable.</T>
+              <T gris petit>{retire ? 'Aussi dans « Mon compte ».' : 'Facture définitive au poids réel.'}</T>
+              {retire ? (
+                // achat d'un pro = premier acheteur : note de vente créée à la pesée, transmise sous 24 h
+                <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.ligne, gap: 6 }}>
+                  <T tresGras>{'Note de vente ' + (b.noteVente ?? '(en préparation)')}</T>
+                  <T gris petit>Transmise sous 24 h.</T>
+                  {b.noteVente ? <Bouton clair titre="Voir la note de vente (PDF)" style={{ height: 46 }} onPress={() => app.ouvrirNoteVente(b.noteVente!)} /> : null}
+                </View>
+              ) : null}
             </View>
           );
         })() : null}
@@ -104,9 +122,8 @@ export default function BonEcran() {
           <View style={{ flexDirection: 'row', gap: 12, padding: 16 }}>
             <IcCarte />
             <View style={{ flex: 1, gap: 2 }}>
-              <T tresGras style={{ fontSize: 16 }}>Livraison par chauffeur</T>
-              <T gris>{b.livraison.adresse} · {b.creneau.toLowerCase()} · frais {euro(b.livraison.frais)}</T>
-              <T gris petit>Le chauffeur récupère votre commande chez {e.pecheur} ({e.port}) et vous la livre. Vous serez prévenu à son départ.</T>
+              <T tresGras style={{ fontSize: 16 }}>{b.livraison.par === 'pecheur' ? 'Livré par ' + e.pecheur : 'Livraison par chauffeur'}</T>
+              <T gris>{b.livraison.adresse} · {b.creneau.toLowerCase()} · {b.livraison.frais ? 'frais ' + euro(b.livraison.frais) : 'offerte'}</T>
             </View>
           </View>
         ) : (
@@ -125,8 +142,18 @@ export default function BonEcran() {
         {b.statut === 'reserve' ? (
           <Pressable onPress={() => setAnnuler(true)} accessibilityRole="button" style={{ marginHorizontal: 16, marginTop: 12 }}><T gris style={{ textDecorationLine: 'underline' }}>Annuler ma réservation</T></Pressable>
         ) : null}
+        <EtapesRetrait enCours={retire ? 4 : 1} etapes={b.livraison ? [
+          { titre: 'Réservé' },
+          { titre: b.livraison.par === 'pecheur' ? e.pecheur + ' prépare votre commande' : 'Le chauffeur récupère votre commande' },
+          { titre: 'Pesée et livraison', detail: b.creneau },
+          { titre: 'Seul le poids réel est débité' },
+        ] : [
+          { titre: 'Réservé' },
+          { titre: 'Rendez-vous au port', detail: b.creneau },
+          { titre: 'Pesée devant vous' },
+          { titre: 'Seul le poids réel est débité' },
+        ]} />
         <Suivi code={b.code} statut={b.statut} />
-        <T gris style={{ margin: 16 }}>{e.pecheur} pèse votre poisson devant vous et valide le bon. Seul le poids réel est débité ; le reste est libéré tout de suite.</T>
       </ScrollView>
       <Feuille visible={annuler} onFermer={() => setAnnuler(false)} titre="Annuler la réservation ?">
         {texteRegles().map((t) => <T key={t} gris style={{ marginBottom: 6 }}>• {t}</T>)}

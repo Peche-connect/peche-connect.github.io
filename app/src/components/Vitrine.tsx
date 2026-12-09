@@ -14,9 +14,9 @@ export function ouvrirPageSite(chemin: string) {
 }
 
 const ETAPES = [
-  { n: '1', titre: 'Réservez', texte: 'Choisissez votre poisson sur l’étal d’un pêcheur près de chez vous, même avant son retour de mer.', img: require('../../assets/personnage/poisson-fier.png') },
-  { n: '2', titre: 'Payez', texte: 'Votre carte est seulement bloquée. Vous payez le poids réel, pesé devant vous ; le reste est libéré.', img: require('../../assets/personnage/decoupe.png') },
-  { n: '3', titre: 'Récupérez', texte: 'Au port ou à l’anse, avec votre code de retrait. Le poisson du matin, sans intermédiaire.', img: require('../../assets/personnage/pouce.png') },
+  { n: '1', titre: 'Réservez', texte: 'Choisissez votre poisson sur l’étal d’un pêcheur près de chez vous, même avant son retour de mer.', img: require('../../assets/personnage/hd/tend.png') },
+  { n: '2', titre: 'Payez', texte: 'Votre carte est seulement bloquée. Vous payez le poids réel, pesé devant vous ; le reste est libéré.', img: require('../../assets/personnage/hd/pouce-ok.png') },
+  { n: '3', titre: 'Récupérez', texte: 'Au port ou à l’anse, avec votre code de retrait. Le poisson du jour, sans intermédiaire.', img: require('../../assets/personnage/hd/paquet.png') },
 ];
 
 export function CommentCaMarche() {
@@ -84,13 +84,12 @@ export function PiedDePage() {
       <View style={{ flexDirection: grand ? 'row' : 'column', gap: grand ? 32 : 22 }}>
         <View style={{ gap: 10, flex: grand ? 1.3 : undefined }}>
           <Logo taille={26} />
-          <T gris style={{ lineHeight: 20, maxWidth: 320 }}>Le poisson du jour des pêcheurs professionnels de Martinique. Réservez. Payez. Récupérez.</T>
+          <T gris style={{ lineHeight: 20, maxWidth: 320 }}>Réservez. Payez. Récupérez.</T>
         </View>
         {colonne('Pêche Connect', [
           ['Comment ça marche', () => ouvrirPageSite('/lancement')],
           ['Devenir pêcheur partenaire', () => router.push('/pecheurs')],
-          ['Restaurants et poissonneries', () => ouvrirPageSite('/lancement#t-restos')],
-          ['Être prévenu du lancement', () => ouvrirPageSite('/lancement#inscription')],
+          ['Initiation à la pêche', () => router.push('/initiations')],
         ])}
         {colonne('Informations', [
           ['Mentions légales', () => router.push('/legal/mentions')],
@@ -99,7 +98,7 @@ export function PiedDePage() {
           ['Nous écrire', () => Linking.openURL('mailto:' + SOCIETE.contact)],
         ])}
       </View>
-      <T gris petit>© {new Date().getFullYear()} Pêche Connect · Martinique</T>
+      <T gris petit>© {new Date().getFullYear()} Pêche Connect</T>
     </View>
   );
 }

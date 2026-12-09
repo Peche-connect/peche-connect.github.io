@@ -55,9 +55,11 @@ export async function emettreFacture(code: string): Promise<string | null> {
       const prep = l.format === 'portion' ? (l.libelle ?? l.preparation.toLowerCase()) : l.preparation.toLowerCase() + (l.tete === 'sans' ? ', sans tête' : '');
       return { designation: l.espece + ' (' + prep + ') — ' + mentionsObligatoires(l.espece, l.engin), kg: l.kg, prixKgTtc: arrondi(l.prixKg + l.supplementKg), totalTtc: arrondi(l.kg * (l.prixKg + l.supplementKg)) };
     });
+    // livraison faite par le pêcheur : vendue par lui (avec le poisson), pas par Pêche Connect
+    if (b.livraison?.par === 'pecheur' && b.livraison.frais) lignes.push({ designation: 'Livraison par le pêcheur', kg: 0, prixKgTtc: 0, totalTtc: arrondi(Number(b.livraison.frais)), detail: 'forfait' });
     const poissonTtc = arrondi(lignes.reduce((s, l) => s + l.totalTtc, 0));
     const lignesServices = [{ designation: 'Frais de service Pêche Connect', totalTtc: fraisService }];
-    if (b.livraison?.frais) lignesServices.push({ designation: 'Livraison par chauffeur', totalTtc: Number(b.livraison.frais) });
+    if (b.livraison?.frais && b.livraison?.par !== 'pecheur') lignesServices.push({ designation: 'Livraison par chauffeur', totalTtc: Number(b.livraison.frais) });
     // les services sont la différence entre le payé et le poisson : le total de la facture = le montant encaissé
     const servicesTtc = arrondi(Number(b.montantPaye) - poissonTtc);
     if (Math.abs(servicesTtc - lignesServices.reduce((s, l) => s + l.totalTtc, 0)) > 0.011) lignesServices.splice(0, lignesServices.length, { designation: 'Services Pêche Connect (frais de service et livraison)', totalTtc: servicesTtc });

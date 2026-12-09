@@ -9,17 +9,17 @@ import { useGrandEcran } from '../src/ecran';
 import { couleurs as c, polices as f } from '../src/theme';
 
 const AVANTAGES = [
-  ['Vendu avant d’accoster', 'Annoncez votre sortie : les clients réservent pendant que vous êtes en mer.'],
-  ['Payé à coup sûr', 'La carte du client est bloquée à la réservation. Plus de « je passe tout à l’heure » qui ne vient jamais.'],
-  ['Vous restez le patron', 'Vos prix, vos quantités, votre point de vente. Vous vendez au poids réel, pesé devant le client.'],
-  ['Une minute pour publier', 'Une photo, les espèces, les kilos : vos prix de la veille sont déjà remplis.'],
+  ['Vendu avant d’accoster', 'Les clients réservent pendant que vous êtes en mer.'],
+  ['Payé à coup sûr', 'Fini les clients qui ne viennent pas.'],
+  ['Vous restez le patron', 'Vos prix, vos quantités, votre port.'],
+  ['Une minute pour publier', 'Une photo, les espèces, les kilos.'],
 ] as const;
 
 const ETAPES = [
-  ['Je m’inscris', 'Prénom, port, bateau et numéro de marin. L’équipe vérifie votre dossier.'],
-  ['J’ouvre mon compte de paiement', 'Une fois, avec Stripe : pièce d’identité et RIB. On peut vous accompagner sur le port.'],
-  ['Je publie mon arrivage', 'Les clients des environs sont prévenus et réservent.'],
-  ['Je pèse et je remets', 'Le client montre son code, vous pesez : l’argent part sur votre compte.'],
+  ['Je m’inscris', 'Port, bateau, numéro de marin.'],
+  ['J’ouvre mon compte de paiement', 'Une fois : pièce d’identité et RIB.'],
+  ['Je publie mon arrivage', 'Les clients réservent.'],
+  ['Je pèse et je remets', 'L’argent arrive sur votre compte.'],
 ] as const;
 
 export default function DevenirPecheur() {
@@ -29,10 +29,12 @@ export default function DevenirPecheur() {
       <EnTete titre="Pêcheurs partenaires" />
       <ScrollView contentContainerStyle={{ gap: 22, paddingBottom: 0 }}>
         <View style={{ marginHorizontal: 16, backgroundColor: c.marine, borderRadius: 18, padding: 20, paddingRight: grand ? 220 : 20, minHeight: 200, overflow: 'hidden', gap: 10 }}>
+          <Image source={require('../assets/ambiance/port-bandeau.jpg')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="Yoles de pêcheurs au port" />
+          <Image source={require('../assets/ambiance/voile-marine.png')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="stretch" />
           <T style={{ fontFamily: f.logo, color: '#fff', fontSize: grand ? 46 : 38, lineHeight: grand ? 46 : 38, letterSpacing: 1, maxWidth: grand ? undefined : '62%' }}>VENDEZ VOTRE PÊCHE AVANT MÊME D’ACCOSTER</T>
-          <T style={{ color: 'rgba(255,255,255,0.85)', lineHeight: 21, maxWidth: grand ? undefined : '62%' }}>Pêche Connect met les pêcheurs professionnels de Martinique en relation directe avec les particuliers et les restaurants des environs.</T>
-          <Image source={require('../assets/personnage/tend-entier.png')} resizeMode="contain" accessibilityIgnoresInvertColors
-            style={{ position: 'absolute', right: grand ? 30 : -14, bottom: -10, width: grand ? 190 : 150, height: grand ? 230 : 190 }} />
+          <T style={{ color: 'rgba(255,255,255,0.85)', lineHeight: 21, maxWidth: grand ? undefined : '62%' }}>Les clients réservent, vous pesez, vous êtes payé.</T>
+          <Image source={require('../assets/personnage/hd/salut.png')} resizeMode="contain" accessibilityIgnoresInvertColors
+            style={{ position: 'absolute', right: grand ? 30 : -14, bottom: -10, width: grand ? 200 : 140, height: grand ? 218 : 153 }} />
         </View>
 
         <View style={{ marginHorizontal: 16, gap: 12 }}>
@@ -61,7 +63,7 @@ export default function DevenirPecheur() {
 
         <View style={{ marginHorizontal: 16, borderWidth: 1, borderColor: c.ligne, borderRadius: 14, padding: 16, gap: 6 }}>
           <T tresGras style={{ fontSize: 16 }}>À préparer</T>
-          <T style={{ lineHeight: 21 }}>Votre numéro de marin · le nom et l’immatriculation du bateau · une pièce d’identité · un RIB · un téléphone avec Internet.</T>
+          <T style={{ lineHeight: 21 }}>Numéro de marin · bateau · pièce d’identité · RIB.</T>
           <T gris petit style={{ lineHeight: 19 }}>Pêche Connect se rémunère par une commission sur les ventes réalisées dans l’appli, présentée avant votre inscription définitive.</T>
         </View>
 

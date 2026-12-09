@@ -5,6 +5,7 @@ import { Linking, Platform, Share } from 'react-native';
 import { heure } from './format';
 import { disponible, offre } from './formats';
 import type { Etal } from './types';
+import { mesurer } from './mesure';
 
 export const SITE = (process.env.EXPO_PUBLIC_SITE_URL ?? 'https://peche-connect.fr').replace(/\/$/, '');
 export const lienEtal = (e: Etal) => SITE + '/etal/' + e.id;
@@ -24,6 +25,7 @@ export function texteArrivage(e: Etal) {
 }
 
 export async function partagerWhatsApp(e: Etal) {
+  mesurer('partage');
   const texte = texteArrivage(e);
   const url = 'https://wa.me/?text=' + encodeURIComponent(texte);
   if (Platform.OS === 'web') { window.open(url, '_blank', 'noopener'); return; }
@@ -34,6 +36,7 @@ export async function partagerWhatsApp(e: Etal) {
 
 // Autres applis (Facebook, SMS…) : feuille de partage du téléphone
 export async function partagerAutre(e: Etal) {
+  mesurer('partage');
   const texte = texteArrivage(e);
   if (Platform.OS === 'web') {
     const n = navigator as Navigator & { share?: (d: { text: string; url?: string; title?: string }) => Promise<void> };

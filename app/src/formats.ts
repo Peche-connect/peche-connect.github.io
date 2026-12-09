@@ -7,10 +7,26 @@ export const NOMS_FORMATS: Record<Format, string> = { kilo: 'Au kilo', piece: '�
 
 // Format proposé d'office selon l'espèce (le pêcheur peut le changer)
 export function formatParDefaut(espece: string): Format {
-  if (['Dorade coryphène', 'Thazard', 'Vivaneau', 'Bonite', 'Langouste'].includes(espece)) return 'piece';
+  if (['Dorade coryphène', 'Thazard', 'Thazard rayé', 'Thazard blanc', 'Saumon caraïbe', 'Marlin bleu', 'Barracuda', 'Vivaneau', 'Bonite', 'Langouste'].includes(espece)) return 'piece';
   if (['Poisson volant', 'Lambi'].includes(espece)) return 'lot';
   return 'kilo';
 }
+
+// Choix proposés au pêcheur, avec ses mots (« gros thon entier », « petit thon »…) : espèce + format
+export const CHOIX_ARRIVAGE: { groupe: string; choix: { nom: string; espece: string; format?: Format }[] }[] = [
+  { groupe: 'Gros poissons', choix: [
+    { nom: 'Gros thon entier', espece: 'Thon jaune', format: 'piece' }, { nom: 'Thon à la découpe', espece: 'Thon jaune', format: 'kilo' },
+    { nom: 'Marlin entier', espece: 'Marlin bleu', format: 'piece' }, { nom: 'Petit thon', espece: 'Bonite' },
+    { nom: 'Dorade', espece: 'Dorade coryphène' }, { nom: 'Thazard rayé', espece: 'Thazard rayé' }, { nom: 'Thazard blanc', espece: 'Thazard blanc' },
+    { nom: 'Saumon caraïbe', espece: 'Saumon caraïbe' }, { nom: 'Carangue', espece: 'Carangue' }, { nom: 'Barracuda', espece: 'Barracuda' },
+    { nom: 'Requin', espece: 'Requin' }, { nom: 'Raie', espece: 'Raie' } ] },
+  { groupe: 'Poissons du bord', choix: [
+    { nom: 'Petits poissons', espece: 'Petits poissons' }, { nom: 'Poisson rouge', espece: 'Poisson rouge' }, { nom: 'Vivaneau', espece: 'Vivaneau' },
+    { nom: 'Colas', espece: 'Colas' }, { nom: 'Corbillon', espece: 'Corbillon' }, { nom: 'Poisson feuille', espece: 'Poisson feuille' },
+    { nom: 'Bourse', espece: 'Bourse' }, { nom: 'Coulirou', espece: 'Coulirou' }, { nom: 'Balaou', espece: 'Balaou' }, { nom: 'Poisson volant', espece: 'Poisson volant' } ] },
+  { groupe: 'Langouste, lambi, chatrou', choix: [
+    { nom: 'Langouste', espece: 'Langouste' }, { nom: 'Lambi', espece: 'Lambi' }, { nom: 'Chatrou', espece: 'Chatrou' } ] },
+];
 
 export function produitParDefaut(espece: string, format: Format = formatParDefaut(espece)): Omit<Produit, 'id'> {
   const base = { espece, format, prixKg: 12, dispoKg: 0, preparations: [] as Produit['preparations'], engin: enginDefaut(espece) };
@@ -57,7 +73,9 @@ export const montantBloque = (lignes: LignePanier[], livraison = 0) =>
   arrondi(arrondi(lignes.filter(pesable).reduce((t, l) => t + valeur(l), 0) * (1 + MARGE_EMPREINTE) + lignes.filter((l) => !pesable(l)).reduce((t, l) => t + valeur(l), 0) + FRAIS_SERVICE) + livraison);
 export const montantPaye = (lignes: LignePanier[], livraison = 0) => arrondi(sousTotal(lignes) + FRAIS_SERVICE + livraison);
 
-export const cleLigne = (l: { produitId: string; pieceId?: string }) => (l.pieceId ? l.produitId + '#' + l.pieceId : l.produitId);
+// une ligne par poisson précis, ou (au kilo) une ligne par façon : « Thazard en darnes » et « Thazard en tranches » sont deux lignes
+export const cleLigne = (l: { produitId: string; pieceId?: string; format?: string; preparation?: string }) =>
+  (l.pieceId ? l.produitId + '#' + l.pieceId : l.format === 'kilo' && l.preparation ? l.produitId + '~' + l.preparation : l.produitId);
 
 // Texte d'une ligne : « Dorade coryphène entière ~4 kg, sans tête », « 2 barquettes de filets ~500 g »…
 export function libelleLigne(l: LignePanier) {
@@ -72,7 +90,19 @@ export const peuDispo = (p: Produit) =>
   p.format === 'piece' ? (p.pieces ?? []).length <= 1 : p.format === 'portion' ? (p.portion?.nombre ?? 0) <= 2 : p.format === 'lot' ? (p.lot?.nombre ?? 0) <= 2 : p.dispoKg <= 3;
 
 // Préparation affichée sur le bon (« écaillé et vidé », « sans tête »…)
+// Nom court d'une ligne : « Vivaneau en filets », « Dorade écaillé et vidé, sans tête » (entier = rien d'ajouté)
+export function nomLigne(l: LignePanier) {
+  if (l.format !== 'kilo' && l.format !== 'piece') return libelleLigne(l);
+  const facon = l.preparation && l.preparation !== 'Entier' && l.preparation !== 'Entière' ? ' ' + l.preparation.toLowerCase() : '';
+  return l.espece + facon + (l.tete === 'sans' ? ', sans tête' : '');
+}
 export const preparationLigne = (l: LignePanier) =>
   l.format === 'lot' || l.format === 'portion' ? '' : [l.preparation.toLowerCase(), l.tete === 'sans' && l.format !== 'piece' ? 'sans tête' : ''].filter(Boolean).join(', ');
 // Quantité à droite : poids (≈ avant pesée) ou prix du lot
 export const quantiteLigne = (l: LignePanier, pese: boolean) => (l.format === 'lot' ? euro(valeur(l)) : (pese ? '' : '~') + kg(l.kg));
+
+// Coupes possibles d'un poisson vendu « à la pièce » (le client choisit un poisson entier) :
+// les filets, darnes ou tranches au poids exact se vendent « au kilo » (même espèce, deuxième produit).
+export const COUPES_POISSON_ENTIER = ['Entier', 'Entière', 'Écaillé et vidé', 'Vivante'];
+export const coupesPossibles = (p: Pick<Produit, 'format' | 'preparations'>) =>
+  p.format === 'piece' ? p.preparations.filter((x) => COUPES_POISSON_ENTIER.includes(x.nom)) : p.preparations;

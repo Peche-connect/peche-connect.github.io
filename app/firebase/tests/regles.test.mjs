@@ -46,6 +46,7 @@ before(async () => {
     await setDoc(doc(db, 'avis/R-100'), { etalId: ETAL, prenom: 'Sophie', note: 5, commentaire: 'Très frais' });
     await setDoc(doc(db, 'bons/R-100/historique/0001'), { n: 1, etape: 'reservee', par: 'client', uid: 'clientB' });
     await setDoc(doc(db, 'factures/FA-2026-000001'), { numero: 'FA-2026-000001', proId: 'proD', pecheurId: 'pecheurA', totalTtc: 190.7 });
+    await setDoc(doc(db, 'notesVente/NV-2026-000001'), { numero: 'NV-2026-000001', proId: 'proD', pecheurId: 'pecheurA', transmise: false });
   });
 });
 after(async () => { await env?.cleanup(); });
@@ -55,6 +56,7 @@ describe('Visiteur non connecté', () => {
   test('ne voit pas un étal non vérifié', () => assertFails(getDoc(doc(visiteur(), 'etals', ETAL2))));
   test('ne peut pas lister tous les étals sans filtre', () => assertFails(getDocs(collection(visiteur(), 'etals'))));
   test('adresse exacte inaccessible', () => assertFails(getDoc(doc(visiteur(), 'etals', ETAL, 'prive', 'infos'))));
+  test('statistiques d’audience ni lisibles ni modifiables', async () => { await assertFails(getDoc(doc(visiteur(), 'statistiques', '2026-12-08'))); await assertFails(setDoc(doc(visiteur(), 'statistiques', '2026-12-08'), { e: { visite: 1000 } })); });
   test('dossier de vérification du pêcheur inaccessible', () => assertFails(getDoc(doc(visiteur(), 'etals', ETAL, 'verification', 'dossier'))));
   test('bons inaccessibles', () => assertFails(getDoc(doc(visiteur(), 'bons/R-100'))));
   test('profils inaccessibles', () => assertFails(getDoc(doc(visiteur(), 'profils/clientB'))));
@@ -73,6 +75,8 @@ describe('Client sans bon', () => {
   test('lit son propre profil', () => assertSucceeds(getDoc(doc(qui(...CLIENT_C), 'profils/clientC'))));
   test('change son prénom et ses alertes', () => assertSucceeds(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { prenom: 'Marco', suivis: ['Thazard'] })));
   test('suit un pêcheur favori', () => assertSucceeds(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { favoris: [ETAL] })));
+  test('alertes seulement de ses pêcheurs favoris', () => assertSucceeds(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { alertesDe: 'favoris' })));
+  test('réglage d’alertes inconnu refusé', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { alertesDe: 'tout le monde' })));
   test('pas plus de 50 pêcheurs favoris', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { favoris: Array.from({ length: 51 }, (_, i) => 'e' + i) })));
   test('ne peut pas changer son rôle', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { role: 'pecheur' })));
   test('pas de numéro caché dans le prénom', () => assertFails(updateDoc(doc(qui(...CLIENT_C), 'profils/clientC'), { prenom: 'Marc 0696123456' })));
@@ -139,6 +143,12 @@ describe('Suivi des commandes et factures', () => {
   test('le pêcheur vendeur aussi', () => assertSucceeds(getDoc(doc(qui(...PECHEUR), 'factures/FA-2026-000001'))));
   test('un client ne lit pas la facture d’un autre', () => assertFails(getDoc(doc(qui(...CLIENT_B), 'factures/FA-2026-000001'))));
   test('une facture ne se modifie pas', () => assertFails(updateDoc(doc(qui(...PRO), 'factures/FA-2026-000001'), { totalTtc: 1 })));
+  test('note de vente : lue par le pro et le pêcheur, pas par un autre, jamais modifiée', async () => {
+    await assertSucceeds(getDoc(doc(qui(...PRO), 'notesVente/NV-2026-000001')));
+    await assertSucceeds(getDoc(doc(qui(...PECHEUR), 'notesVente/NV-2026-000001')));
+    await assertFails(getDoc(doc(qui(...CLIENT_B), 'notesVente/NV-2026-000001')));
+    await assertFails(updateDoc(doc(qui(...PRO), 'notesVente/NV-2026-000001'), { transmise: true }));
+  });
   test('une facture ne se crée pas depuis l’appli', () => assertFails(setDoc(doc(qui(...PRO), 'factures/FA-2026-000002'), { proId: 'proD', pecheurId: 'pecheurA' })));
   test('PDF de facture : lu par le pro, pas par un autre, jamais écrit depuis l’appli', async () => {
     await env.withSecurityRulesDisabled((c) => uploadBytes(ref(c.storage(), 'factures/FA-2026-000001.pdf'), new Uint8Array([37, 80, 68, 70]), { contentType: 'application/pdf', customMetadata: { proId: 'proD', pecheurId: 'pecheurA' } }));
@@ -179,4 +189,10 @@ describe('Liste d’attente du lancement', () => {
   test('date truquée : refusé', () => assertFails(addDoc(collection(visiteur(), 'listeAttente'), inscrit({ creeLe: Timestamp.fromMillis(Date.now() - 86400000 * 3) }))));
   test('personne ne relit la liste depuis le site', () => assertFails(getDocs(collection(visiteur(), 'listeAttente'))));
   test('même un client connecté ne la relit pas', () => assertFails(getDocs(collection(qui(...CLIENT_C), 'listeAttente'))));
+});
+
+describe('Questions à l’équipe (Tonton Mano) : serveur uniquement', () => {
+  test('un visiteur ne lit pas les questions', () => assertFails(getDoc(doc(visiteur(), 'aide', 'abcdefghijklmnopqrst'))));
+  test('un client ne liste pas les questions', () => assertFails(getDocs(collection(qui(...CLIENT_C), 'aide'))));
+  test('personne n’écrit directement une question', () => assertFails(setDoc(doc(visiteur(), 'aide', 'x'), { question: 'pirate' })));
 });

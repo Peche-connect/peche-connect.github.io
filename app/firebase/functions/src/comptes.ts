@@ -38,7 +38,10 @@ export const choisirRole = onCall(APPEL, async (req) => {
     const commune = exiger(portConnu(p.commune) ?? nomPropre(p.commune, 2, 40), 'Commune invalide.');
     // l'adresse de livraison est montrée au pêcheur d'une commande livrée : jamais de numéro dedans
     const adresse = normaliser(p.adresse).slice(0, 200);
-    await db.doc('pros/' + uid).set({ raison, type: p.type, siret, ...champsSiret(v), commune, adresse: adresse ? masquerNumeros(adresse).texte : null });
+    // numéro d'enregistrement de premier acheteur (notes de vente) : vérifié à la main par l'équipe
+    const numeroAcheteur = normaliser(p.numeroAcheteur).toUpperCase().replace(/[^A-Z0-9/ -]/g, '').trim();
+    if (!/^[A-Z0-9][A-Z0-9/ -]{2,29}$/.test(numeroAcheteur)) throw erreur('invalid-argument', 'Numéro d’enregistrement d’acheteur invalide.');
+    await db.doc('pros/' + uid).set({ raison, type: p.type, siret, ...champsSiret(v), commune, adresse: adresse ? masquerNumeros(adresse).texte : null, numeroAcheteur });
     profil.commune = portConnu(commune);
   } else if (existant?.role === 'pro') {
     await db.doc('pros/' + uid).delete(); // un ancien pro redevenu particulier perd la livraison et la facture

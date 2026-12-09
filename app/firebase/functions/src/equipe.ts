@@ -24,13 +24,14 @@ const date = (x: unknown) => (x as { toDate?: () => Date })?.toDate?.()?.toISOSt
 // Tout ce qui attend l'équipe, en un appel
 export const equipeTableau = onCall(APPEL, async (req) => {
   await membreEquipe(req);
-  const [attente, signalements, factures, avis, controles, avoirs] = await Promise.all([
+  const [attente, signalements, factures, avis, controles, avoirs, notes] = await Promise.all([
     db.collection('etals').where('statut', '==', 'en_attente').limit(50).get(),
     db.collection('signalements').where('traite', '==', false).limit(50).get(),
     db.collection('factures').orderBy('emiseLe', 'desc').limit(30).get(),
     db.collection('avis').orderBy('le', 'desc').limit(30).get(),
     db.collection('controles').orderBy('jour', 'desc').limit(1).get(),
     db.collection('avoirsAEmettre').limit(30).get(),
+    db.collection('notesVente').where('transmise', '==', false).limit(50).get(),
   ]);
   const c = controles.docs[0]?.data();
   const controle = c ? { jour: c.jour, ok: c.ok, anomalies: c.anomalies, verifies: c.rapprochement?.verifies ?? 0,
@@ -58,6 +59,9 @@ export const equipeTableau = onCall(APPEL, async (req) => {
     controle,
     avoirs: avoirs.docs.map((d) => { const a = d.data(); return { id: d.id, facture: a.facture, bon: a.bon, montant: a.montant, motif: a.motif }; }),
     avis: avis.docs.map((d) => { const a = d.data(); return { code: d.id, etalId: a.etalId, prenom: a.prenom, note: a.note, commentaire: a.commentaire, le: date(a.le) }; }),
+    // notes de vente pas encore transmises à l'administration (délai : 24 h après la vente)
+    notesVente: notes.docs.map((d) => { const n = d.data(); return { numero: n.numero, bon: n.bon, venduLe: n.venduLe, aTransmettreAvant: n.aTransmettreAvant, acheteur: n.acheteur?.raison ?? '', vendeur: n.vendeur?.nom ?? '', totalKg: n.totalKg }; })
+      .sort((a, b) => String(a.aTransmettreAvant).localeCompare(String(b.aTransmettreAvant))),
     factures: factures.docs.map((d) => { const f = d.data(); return { numero: f.numero, bon: f.bon, emiseLe: f.emiseLe, acheteur: f.acheteur?.raison ?? '', vendeur: f.vendeur?.prenom ?? '', totalTtc: f.totalTtc }; }),
   };
 });
@@ -112,11 +116,22 @@ export const equipeSignalement = onCall(APPEL, async (req) => {
 export const equipeFacture = onCall(APPEL, async (req) => {
   await membreEquipe(req);
   const numero = String((req.data as { numero?: string })?.numero ?? '');
-  if (!/^FA-\d{4}-\d{6}$/.test(numero)) throw erreur('invalid-argument', 'Numéro invalide.');
-  const f = getStorage().bucket().file('factures/' + numero + '.pdf');
+  if (!/^(FA|NV)-\d{4}-\d{6}$/.test(numero)) throw erreur('invalid-argument', 'Numéro invalide.');
+  const f = getStorage().bucket().file((numero.startsWith('NV') ? 'notes-vente/' : 'factures/') + numero + '.pdf');
   if (!(await f.exists())[0]) throw erreur('not-found', 'PDF pas encore archivé (refait automatiquement par les tâches).');
   const [contenu] = await f.download();
   return { nom: numero + '.pdf', pdf: contenu.toString('base64') };
+});
+
+// Note de vente transmise à l'administration : l'équipe la coche (qui et quand sont gardés)
+export const equipeNoteTransmise = onCall(APPEL, async (req) => {
+  const { email } = await membreEquipe(req);
+  const numero = String((req.data as { numero?: string })?.numero ?? '');
+  if (!/^NV-\d{4}-\d{6}$/.test(numero)) throw erreur('invalid-argument', 'Numéro invalide.');
+  const ref = db.doc('notesVente/' + numero);
+  if (!(await ref.get()).exists) throw erreur('not-found', 'Note de vente introuvable.');
+  await ref.update({ transmise: true, transmisePar: email, transmiseLe: FieldValue.serverTimestamp() });
+  return { ok: true };
 });
 
 // L'appli demande si ce compte fait partie de l'équipe (pour afficher le lien « Espace équipe »)

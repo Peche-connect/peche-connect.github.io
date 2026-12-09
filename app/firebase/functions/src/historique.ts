@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto';
 import { db, Timestamp } from './commun';
 
-export type Etape = 'reservee' | 'commande_creee' | 'payee' | 'paiement_refuse' | 'retiree' | 'annulee' | 'facture_emise' | 'remboursee' | 'litige' | 'avoir_emis';
+export type Etape = 'reservee' | 'commande_creee' | 'payee' | 'paiement_refuse' | 'retiree' | 'annulee' | 'facture_emise' | 'note_vente_emise' | 'remboursee' | 'litige' | 'avoir_emis';
 export type Auteur = { uid: string | null; role: 'client' | 'pro' | 'pecheur' | 'systeme' | 'stripe' | 'equipe' };
 type Suivi = { n: number; empreinte: string };
 

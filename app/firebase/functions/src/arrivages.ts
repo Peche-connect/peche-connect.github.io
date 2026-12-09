@@ -2,12 +2,28 @@
 // prix, périodes de fermeture, photo de la pêche, alerte aux clients qui suivent ces espèces.
 import { getDownloadURL, getStorage } from 'firebase-admin/storage';
 import { onCall } from 'firebase-functions/v2/https';
-import { APPEL, connecte, db, erreur, FieldValue, limiter } from './commun';
+import { APPEL, connecte, db, erreur, FieldValue, limiter, pourMoi } from './commun';
 import { notifier } from './notifier';
 import { convertirPrecommandes } from './sorties';
 import { cleProduit, produitValide, type Produit } from './formats';
-import { especeConnue, fermetureActive, FERMETURES_CONNUES, type Fermeture } from './regles';
+import { especeConnue, fermetureActive, FERMETURES_CONNUES, livraisonPecheurValide, type Fermeture } from './regles';
 
+
+// Livraison faite par le pêcheur, s'il le souhaite : où, heure (facultative), surcoût. null = il ne livre pas.
+// Le surcoût lui revient en entier : Pêche Connect ne prend pas de commission dessus (voir montantsPesee).
+export const reglerLivraison = onCall(APPEL, async (req) => {
+  const uid = connecte(req);
+  await limiter(uid, 'livraison', 20);
+  const etalRef = db.doc('etals/' + uid);
+  const e = (await etalRef.get()).data();
+  if (!e || e.pecheurId !== uid) throw erreur('permission-denied', 'Réservé aux pêcheurs.');
+  const brut = (req.data as { livraison?: unknown })?.livraison;
+  if (brut === null || brut === undefined) { await etalRef.update({ livraison: FieldValue.delete() }); return { livraison: null }; }
+  const l = livraisonPecheurValide(brut);
+  if (!l) throw erreur('invalid-argument', 'Livraison invalide : indiquez où vous livrez, et un surcoût de 0 à 30 €.');
+  await etalRef.update({ livraison: l });
+  return { livraison: l };
+});
 
 export const publierArrivage = onCall(APPEL, async (req) => {
   const uid = connecte(req);
@@ -67,9 +83,10 @@ export const publierArrivage = onCall(APPEL, async (req) => {
       db.collection('profils').where('favoris', 'array-contains', uid).get(),
     ]);
     await etalRef.update({ notifieLe: FieldValue.serverTimestamp() });
-    const ids = [...new Set([...suiveurs.docs, ...fideles.docs].map((p) => p.id))].filter((id) => id !== uid);
+    const ids = [...new Set([...suiveurs.docs.filter((p) => pourMoi(p.data(), uid)), ...fideles.docs].map((p) => p.id))].filter((id) => id !== uid);
     await notifier(ids, 'Arrivage chez ' + e.prenom + ' (' + e.port + ')',
       e.prenom + ' vient de débarquer : ' + especes.join(', ').toLowerCase(), { lien: '/etal/' + uid });
   }
   return { produits: produits.length, ...sortie };
 });
+
