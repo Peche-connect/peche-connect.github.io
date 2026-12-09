@@ -6,7 +6,7 @@ import { APPEL, db, FieldValue } from './commun';
 import { membreEquipe } from './equipe';
 
 export const EVENEMENTS = ['visite', 'ajout_panier', 'livraison_cochee', 'reservation', 'connexion', 'inscription_pecheur', 'inscription_pro', 'recherche',
-  'filtre_espece', 'suivre_pecheur', 'poisson_prefere', 'precommande', 'partage', 'installer', 'aide'];
+  'filtre_espece', 'suivre_pecheur', 'poisson_prefere', 'precommande', 'partage', 'installer', 'aide', 'aide_equipe'];
 export const PAGES = ['accueil', 'etal', 'panier', 'bon', 'carte', 'precommande', 'mes-bons', 'messages', 'connexion', 'compte', 'pecheurs', 'initiation',
   'sortie', 'pecheur', 'legal', 'aide', 'autre'];
 

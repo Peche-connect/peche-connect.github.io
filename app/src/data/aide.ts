@@ -2,12 +2,14 @@
 // Le visiteur touche une question ou écrit la sienne : on cherche la réponse la plus proche par mots-clés.
 import { euro, FRAIS_SERVICE, MARGE_EMPREINTE } from '../format';
 import { REGLES_ANNULATION } from '../annulation';
-import { SOCIETE } from '../societe';
+
+const pct = (x: number) => Math.round(x * 100) + ' %';
 
 // Nom du personnage (provisoire, à choisir par l'équipe)
 export const NOM_ASSISTANT = 'Tonton Mano';
 
-export type Reponse = { id: string; question: string; reponse: string; mots: string[]; lien?: { titre: string; vers: string } };
+// equipe : la réponse propose aussi d'envoyer la question à l'équipe (problème, réclamation…)
+export type Reponse = { id: string; question: string; reponse: string; mots: string[]; lien?: { titre: string; vers: string }; equipe?: boolean };
 
 export const AIDE: Reponse[] = [
   { id: 'principe', question: 'Comment ça marche ?', mots: ['marche', 'fonctionne', 'principe', 'application', 'appli', 'pêche connect', 'peche connect'],
@@ -52,6 +54,71 @@ export const AIDE: Reponse[] = [
     reponse: 'Sur iPhone : ouvrez le site dans Safari, touchez Partager puis « Sur l’écran d’accueil ». Sur Android : menu ⋮ puis « Installer l’application ». Les applis App Store et Google Play arrivent bientôt.' },
   { id: 'donnees', question: 'Mes données', mots: ['donnees', 'rgpd', 'supprimer', 'supprimer mon compte', 'effacer', 'confidentialite', 'vie privee', 'cookie', 'cookies', 'localisation'],
     reponse: 'Pas de cookie publicitaire, votre position ne quitte pas le téléphone. Vous pouvez télécharger ou supprimer vos données dans Mon compte.', lien: { titre: 'Confidentialité', vers: '/legal/confidentialite' } },
+  // ---- Commande et retrait ----
+  { id: 'modifier', question: 'Modifier ma commande', mots: ['modifier', 'changer', 'ajouter', 'enlever', 'erreur', 'trompe', 'oublie', 'quantite'],
+    reponse: 'Une réservation payée ne se modifie pas : annulez-la depuis votre bon (gratuit jusqu’à ' + REGLES_ANNULATION.annulationClientAvantMin + ' min avant l’heure limite), puis refaites-la. Pour un détail, écrivez au pêcheur dans la messagerie.' },
+  { id: 'bon-perdu', question: 'Où est mon bon de retrait ?', mots: ['bon', 'perdu', 'retrouver', 'ticket', 'recu', 'mes bons', 'commande', 'confirmation'],
+    reponse: 'Tous vos bons sont dans l’onglet « Mes bons », avec le code et le QR. Il faut être connecté avec le même compte.', lien: { titre: 'Mes bons', vers: '/(client)/bons' } },
+  { id: 'qr', question: 'Souci avec le QR code', mots: ['qr', 'scanner', 'scan', 'marche pas', 'fonctionne pas', 'code', 'chiffres', 'batterie'],
+    reponse: 'Pas de souci : donnez au pêcheur le code à 6 chiffres affiché sur votre bon, il le tape sur son téléphone.' },
+  { id: 'retard', question: 'Je vais être en retard', mots: ['retard', 'tard', 'bouchon', 'embouteillage', 'attendre', 'avance', 'plus tot'],
+    reponse: 'Prévenez le pêcheur dans la messagerie (« J’arrive dans 10 min »). Après l’heure limite, il peut vous déclarer absent ' + REGLES_ANNULATION.absentApresMin + ' min plus tard : ' + pct(REGLES_ANNULATION.penaliteAbsencePct) + ' du poisson réservé est alors débité.' },
+  { id: 'absent', question: 'Et si je ne viens pas ?', mots: ['absent', 'pas venu', 'venir', 'oublie', 'rate', 'penalite', 'debite'],
+    reponse: 'Si vous ne venez pas sans annuler, ' + pct(REGLES_ANNULATION.penaliteAbsencePct) + ' du poisson réservé est débité pour dédommager le pêcheur, le reste est libéré.' },
+  { id: 'quelquun', question: 'Faire récupérer par un proche', mots: ['proche', 'a ma place', 'pour moi', 'autre personne', 'ami', 'mari', 'femme', 'enfant', 'collegue', 'voisin', 'envoyer', 'place'],
+    reponse: 'Oui : il suffit de lui envoyer une capture de votre bon (code à 6 chiffres ou QR).' },
+  { id: 'pesee', question: 'Comment se passe la pesée ?', mots: ['pesee', 'peser', 'poids', 'balance', 'gramme', 'exact', 'reel', 'plus', 'moins'],
+    reponse: 'Le pêcheur pèse devant vous au port. Seul le poids réel est débité, jamais plus que le montant bloqué. Le reste est libéré automatiquement.' },
+  { id: 'debloque', question: 'Quand l’argent bloqué est-il libéré ?', mots: ['libere', 'bloque', 'empreinte', 'rendu', 'recredite', 'compte bancaire', 'banque', 'jours'],
+    reponse: 'Dès la pesée, la différence est libérée. Selon votre banque, elle peut mettre quelques jours à réapparaître sur votre compte.' },
+  { id: 'probleme', question: 'J’ai un problème avec ma commande', mots: ['probleme', 'souci', 'reclamation', 'plainte', 'pas content', 'mauvais', 'abime', 'avarie', 'odeur', 'sent', 'mal', 'litige', 'pas recu', 'recu', 'arnaque'],
+    reponse: 'Désolé ! Une personne de l’équipe va regarder votre commande et vous répondre. Laissez votre e-mail :', equipe: true },
+  { id: 'bug', question: 'Un bug sur le site', mots: ['bug', 'bloque', 'marche pas', 'erreur', 'plante', 'page blanche', 'charge pas', 'lent', 'affiche pas'],
+    reponse: 'Essayez de recharger la page ou de fermer puis rouvrir l’appli. Si ça continue, l’équipe va vous aider. Laissez votre e-mail :', equipe: true },
+
+  // ---- Poisson ----
+  { id: 'prix', question: 'Qui fixe les prix ?', mots: ['prix', 'fixe', 'negocier', 'negociation', 'moins cher', 'reduction', 'promo', 'promotion', 'cher'],
+    reponse: 'Chaque pêcheur fixe son prix au kilo. Le prix affiché est celui payé, sans marchandage.' },
+  { id: 'conservation', question: 'Comment conserver le poisson ?', mots: ['conserver', 'conservation', 'frigo', 'refrigerateur', 'glace', 'glaciere', 'congeler', 'congelateur', 'garder', 'combien de temps'],
+    reponse: 'Venez avec une glacière. Au frigo (0 à 4 °C), mangez-le dans les 1 à 2 jours, ou congelez-le le jour même.' },
+  { id: 'ciguatera', question: 'Et la ciguatéra ?', mots: ['ciguatera', 'gratte', 'intoxication', 'malade', 'toxique', 'danger', 'barracuda'],
+    reponse: 'Certaines espèces (barracuda, carangue…) portent un repère « Vigilance » sur l’étal. En cas de doute, demandez conseil au pêcheur.' },
+  { id: 'chlordecone', question: 'Et le chlordécone ?', mots: ['chlordecone', 'pollution', 'pollue', 'zone interdite', 'contamine'],
+    reponse: 'La zone et la façon de pêcher sont indiquées sous « Origine et pêche ». Les pêcheurs inscrits sont des professionnels qui respectent les zones interdites.' },
+  { id: 'saison', question: 'Lambi et langouste', mots: ['lambi', 'langouste', 'saison', 'fermeture', 'interdit', 'periode', 'oursin', 'chadron'],
+    reponse: 'Pendant les périodes de fermeture, ces espèces ne peuvent pas être mises en vente : l’appli les bloque automatiquement.' },
+  { id: 'en-mer', question: 'Réserver avant le retour du pêcheur', mots: ['en mer', 'sortie', 'retour', 'avant', 'pas encore', 'bateau', 'annonce'],
+    reponse: 'Dans « En mer », des pêcheurs annoncent leur retour et les poissons visés. Réservez sans payer : vous êtes prévenu à leur arrivée pour régler.' },
+  { id: 'precommande', question: 'Commander pour un autre jour', mots: ['precommande', 'precommander', 'demain', 'semaine', 'jour', 'evenement', 'fete', 'mariage', 'communion', 'avance'],
+    reponse: 'Dans l’onglet « Précommande », dites quel poisson, quel jour et combien. Un pêcheur qui l’a vous répond, puis vous payez.', lien: { titre: 'Précommande', vers: '/(client)/besoins' } },
+  { id: 'initiation', question: 'Partir en mer avec un pêcheur', mots: ['initiation', 'decouverte', 'sortie en mer', 'partir', 'embarquer', 'pescatourisme', 'touriste', 'experience'],
+    reponse: 'Certains pêcheurs proposent une initiation à la pêche. Regardez « Initiation à la pêche » en bas de l’accueil et demandez une place.', lien: { titre: 'Initiations', vers: '/initiations' } },
+  { id: 'carte', question: 'Voir les ports sur une carte', mots: ['carte', 'plan', 'map', 'ports', 'proche', 'pres', 'autour', 'distance'],
+    reponse: 'L’onglet « Carte » montre les ports de votre île avec les arrivages du jour. Touchez un port pour voir ses étals.' },
+
+  // ---- Pêcheurs ----
+  { id: 'pecheur-paye', question: 'Quand le pêcheur est-il payé ?', mots: ['virement', 'argent', 'gagner', 'gain', 'reverse', 'stripe', 'compte'],
+    reponse: 'Après chaque pesée, l’argent est versé automatiquement sur le compte du pêcheur par Stripe, moins une petite commission.' },
+  { id: 'pecheur-papiers', question: 'Que faut-il pour s’inscrire comme pêcheur ?', mots: ['inscription', 'papiers', 'documents', 'numero de marin', 'marin', 'immatriculation', 'verification', 'carte professionnelle'],
+    reponse: 'Votre prénom, votre port, votre bateau et son immatriculation, et votre numéro de marin. L’équipe vérifie, en général sous quelques jours.', lien: { titre: 'Devenir pêcheur partenaire', vers: '/pecheurs' } },
+  { id: 'publier', question: 'Comment publier ma pêche ?', mots: ['publier', 'arrivage', 'mettre en vente', 'annonce', 'photo', 'kilos', 'prix'],
+    reponse: 'Onglet « Arrivage » : ajoutez vos poissons, les kilos et le prix (ceux de la veille sont repris), puis « Mettre en vente ». Moins d’une minute.' },
+  { id: 'commission', question: 'Votre commission', mots: ['commission', 'pourcentage', 'abonnement', 'gratuit', 'payant', 'tarif'],
+    reponse: 'L’inscription est gratuite. Pêche Connect prend une petite commission sur chaque vente, détaillée dans les conditions. Aucune commission sur la livraison du pêcheur.', lien: { titre: 'Conditions', vers: '/legal/conditions' } },
+
+  // ---- Compte et appli ----
+  { id: 'gratuit', question: 'L’appli est-elle gratuite ?', mots: ['gratuit', 'gratuite', 'payer appli', 'abonnement', 'prix appli'],
+    reponse: 'Oui. Vous payez seulement votre poisson et ' + euro(FRAIS_SERVICE) + ' de frais de service par réservation.' },
+  { id: 'qui', question: 'Qui êtes-vous ?', mots: ['qui', 'equipe', 'societe', 'entreprise', 'createur', 'fondateur', 'histoire', 'projet'],
+    reponse: 'Une petite équipe des Antilles qui veut rapprocher les pêcheurs et les gens d’ici : du poisson frais, payé au juste prix.', lien: { titre: 'Découvrir le projet', vers: '/lancement' } },
+  { id: 'contact', question: 'Contacter l’équipe', mots: ['contacter', 'contact', 'parler a quelqu un', 'equipe', 'humain', 'personne', 'conseiller', 'service client', 'support', 'mail', 'parler'],
+    reponse: 'Une personne de l’équipe va vous répondre. Laissez votre e-mail :', equipe: true },
+  { id: 'texte', question: 'Agrandir le texte', mots: ['texte', 'ecriture', 'petit', 'grand', 'grossir', 'lire', 'vue', 'lunettes', 'taille'],
+    reponse: 'Dans « Mon compte », choisissez l’affichage Grande ou Très grande.', lien: { titre: 'Mon compte', vers: '/compte' } },
+  { id: 'partager', question: 'Partager un étal', mots: ['partager', 'partage', 'envoyer', 'whatsapp', 'lien', 'ami', 'famille'],
+    reponse: 'Sur l’étal, touchez « Partager » : le lien part sur WhatsApp ou ailleurs, sans numéro ni adresse.' },
+  { id: 'signaler', question: 'Signaler quelqu’un', mots: ['signaler', 'bloquer', 'insulte', 'harcelement', 'comportement', 'malhonnete'],
+    reponse: 'Dans la conversation, touchez « Signaler » : l’équipe est prévenue et peut suspendre le compte.' },
 ];
 
 export const QUESTIONS_DEPART = ['principe', 'reserver', 'payer', 'retrait', 'livraison', 'pecheur'];
@@ -67,7 +134,7 @@ const VIDES = new Set(('a au aux avec c ca ce ces cet cette d de des du elle en 
 
 // Synonymes et fautes courantes → mot de la FAQ
 const SYNONYMES: Record<string, string> = {
-  cb: 'carte', visa: 'carte', mastercard: 'carte', liquide: 'payer', cash: 'payer', cheque: 'payer', paye: 'payer', regler: 'payer', reglement: 'payer',
+  cb: 'carte', visa: 'carte', mastercard: 'carte', liquide: 'payer', cash: 'payer', cheque: 'payer', regler: 'payer', reglement: 'payer',
   tarif: 'prix', tarifs: 'prix', coute: 'cout', coutent: 'cout', payant: 'frais',
   delivery: 'livraison', livre: 'livraison', livrez: 'livraison', livrer: 'livraison', livrent: 'livraison', livres: 'livraison', livreur: 'livraison', amener: 'apporter', ramener: 'apporter', chez: 'domicile',
   tel: 'telephone', portable: 'telephone', whatsapp: 'message', ecrire: 'message', discuter: 'message',
@@ -108,8 +175,11 @@ function ressemblance(a: string, b: string) {
   return 0;
 }
 
+// Question longue (beaucoup de mots utiles) : si on n'est pas sûr, l'équipe prend le relais
+export const estComplexe = (texte: string) => motsDe(texte).length >= 7;
+
 // Mots de chaque réponse (mots-clés + mots de la question), et leur poids : un mot rare compte plus
-const INDEX = AIDE.map((r) => ({ r, mots: [...new Set([...r.mots.flatMap(motsDe), ...motsDe(r.question)])], phrases: r.mots.filter((m) => m.includes(' ')).map(sansAccents) }));
+const INDEX = AIDE.map((r) => ({ r, mots: [...new Set([...r.mots.filter((m) => !m.includes(' ')).flatMap(motsDe), ...motsDe(r.question)])], phrases: r.mots.filter((m) => m.includes(' ')).map(sansAccents) }));
 const PRESENCE = new Map<string, number>();
 for (const e of INDEX) for (const m of e.mots) PRESENCE.set(m, (PRESENCE.get(m) ?? 0) + 1);
 const poids = (m: string) => 1 + Math.log(AIDE.length / (PRESENCE.get(m) ?? AIDE.length));
@@ -121,7 +191,7 @@ export function classer(texte: string) {
   return INDEX.map(({ r, mots: cles, phrases }) => {
     let score = 0, trouves = 0;
     for (const q of mots) { let mieux = 0; for (const k of cles) mieux = Math.max(mieux, ressemblance(q, k) * poids(k)); score += mieux; if (mieux) trouves++; }
-    for (const ph of phrases) if (t.includes(' ' + ph + ' ')) { score += 1.5; trouves++; }
+    for (const ph of phrases) if (t.includes(' ' + ph + ' ')) { score += 5; trouves++; }
     return { r, score, couvert: trouves / Math.max(1, mots.length) };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
 }
@@ -137,4 +207,4 @@ export function chercher(texte: string): { reponse: Reponse } | { proches: Repon
   return { proches: liste.filter((x) => x.score >= Math.max(SEUIL_PROCHE, a.score * 0.5)).slice(0, 3).map((x) => x.r) };
 }
 
-export const PAS_TROUVE = 'Je n’ai pas la réponse à ça. Écrivez à l’équipe : ' + SOCIETE.contact + ', on vous répond vite.';
+export const PASSER_A_L_EQUIPE = 'Bonne question ! Une personne de l’équipe va vous répondre. Laissez votre e-mail :';

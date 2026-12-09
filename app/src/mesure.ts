@@ -22,6 +22,7 @@ export const EVENEMENTS = {
   partage: 'Partages d’un étal',
   installer: 'Appli installée',
   aide: 'Aide ouverte',
+  aide_equipe: 'Questions envoyées à l’équipe',
 } as const;
 export type Evenement = keyof typeof EVENEMENTS;
 

@@ -305,3 +305,18 @@ plus, l'appli contient des modules natifs : connexion Apple / Google, appels).
   (le pêcheur autorise Pêche Connect à facturer en son nom, clause dans les conditions), numérotation unique
   ou par pêcheur, mentions obligatoires.
 - Sauvegardes (section 9) : garder les exports de la base **10 ans** pour la collection `factures`.
+
+## Tonton Mano : recevoir les questions par e-mail (gratuit)
+
+Quand Tonton Mano n'a pas la réponse, le visiteur laisse son e-mail et sa question part par mail à l'équipe (fichier `functions/api/aide-equipe.js`, envoi par Brevo, offre gratuite de 300 e-mails par jour).
+
+1. Créer un compte gratuit sur brevo.com avec contact@peche-connect.fr.
+2. Brevo › Expéditeurs : ajouter et valider contact@peche-connect.fr (un mail de confirmation arrive dans Zoho).
+3. Brevo › SMTP et API › Clés API : créer une clé (ne jamais la coller dans le code ni dans une discussion).
+4. Cloudflare › Pages › peche-connect › Paramètres › Variables et secrets (Production et Aperçu) :
+   - `BREVO_API_KEY` (type Secret) = la clé Brevo
+   - `AIDE_DESTINATAIRE` = contact@peche-connect.fr
+   - `AIDE_EXPEDITEUR` = contact@peche-connect.fr
+5. Republier. Pour répondre : « Répondre » dans Zoho, la réponse part directement chez le visiteur.
+
+Tant que ce n'est pas fait, le bouton « Envoyer à l'équipe » ouvre la messagerie du téléphone avec la question déjà écrite.
