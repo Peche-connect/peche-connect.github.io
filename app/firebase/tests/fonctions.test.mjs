@@ -754,3 +754,40 @@ describe('Mesure d’audience anonyme', () => {
     assert.equal(r.jours.length, 1); assert.equal(r.jours[0].e.visite, 2);
   });
 });
+
+describe('Tonton Mano : l’équipe répond dans le chat', () => {
+  const publique = async (fonction, data) => (await (await fetch(FONCTIONS + fonction, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) })).json());
+  let fil;
+  test('un visiteur sans compte confie sa question ; seule l’empreinte du jeton est gardée', async () => {
+    const r = await publique('aideOuvrir', { email: 'Marie@Exemple.fr', question: 'Vous faites des prix pour 40 kg ?', echange: ['Visiteur : bonjour'] });
+    fil = r.result;
+    assert.match(fil.id, /^[A-Za-z0-9]{20}$/); assert.match(fil.jeton, /^[a-f0-9]{48}$/);
+    const d = await lire('aide/' + fil.id);
+    assert.equal(d.email, 'marie@exemple.fr'); assert.equal(d.statut, 'ouverte'); assert.notEqual(d.jetonHash, fil.jeton);
+    assert.equal(JSON.stringify(d).includes(fil.jeton), false);
+  });
+  test('e-mail invalide : refusé', async () => {
+    const r = await publique('aideOuvrir', { email: 'pas-un-mail', question: 'Bonjour bonjour' });
+    assert.match(r.error.message, /e-mail/);
+  });
+  test('liste et réponse réservées à l’équipe', async () => {
+    await assert.rejects(appeler('client', 'equipeAide', {}), /Réservé à l’équipe/);
+    await assert.rejects(appeler('client', 'equipeAideRepondre', { id: fil.id, texte: 'Pirate' }), /Réservé à l’équipe/);
+    const l = await appeler('equipe', 'equipeAide', {});
+    assert.equal(l.fils[0].id, fil.id); assert.equal(l.fils[0].email, 'marie@exemple.fr');
+    await appeler('equipe', 'equipeAideRepondre', { id: fil.id, texte: 'Oui, on vous met en relation avec un pêcheur du Robert.' });
+  });
+  test('le visiteur voit la réponse avec son jeton, pas sans', async () => {
+    const r = (await publique('aideSuivre', { fils: [fil, { id: fil.id, jeton: 'a'.repeat(48) }] })).result;
+    assert.equal(r.fils.length, 1);
+    assert.equal(r.fils[0].statut, 'repondue');
+    assert.deepEqual(r.fils[0].messages.map((m) => m.de), ['visiteur', 'equipe']);
+    assert.equal(JSON.stringify(r).includes('equipe@test'), false); // l'adresse du membre de l'équipe reste privée
+  });
+  test('le visiteur peut répondre ; personne ne lit la collection depuis l’appli', async () => {
+    assert.equal((await publique('aideEcrire', { ...fil, texte: 'Super, merci !' })).result.ok, true);
+    assert.equal((await lire('aide/' + fil.id)).statut, 'ouverte');
+    const r = await publique('aideEcrire', { id: fil.id, jeton: 'b'.repeat(48), texte: 'Pirate' });
+    assert.ok(r.error);
+  });
+});

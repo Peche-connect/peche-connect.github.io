@@ -138,6 +138,7 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // Questions confiées à l'équipe par Tonton Mano (aide/<id>) : serveur uniquement, comme ci-dessous
     // Tout le reste (acces, bonsSecrets, comptesStripe, compteurs, journal…) : serveur uniquement
     match /{autre=**} {
       allow read, write: if false;

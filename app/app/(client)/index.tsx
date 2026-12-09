@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BanniereInstaller } from '../../src/components/BanniereInstaller';
@@ -19,12 +19,16 @@ import { couleurs as c, polices as f } from '../../src/theme';
 import { mesurer } from '../../src/mesure';
 import { AvatarPecheur } from '../../src/components/AvatarPecheur';
 import { NOM_ASSISTANT } from '../../src/data/aide';
+import { reponseNonLue } from '../../src/aideFils';
 
 export default function Accueil() {
   const app = useApp();
   const [filtre, setFiltre] = useState('Tout');
   const [q, setQ] = useState('');
   const [choixCommune, setChoixCommune] = useState(false);
+  // Réponse de l'équipe pas encore lue dans Tonton Mano
+  const [reponseEquipe, setReponseEquipe] = useState(false);
+  useFocusEffect(useCallback(() => { reponseNonLue().then(setReponseEquipe); }, []));
   // première visite : on cherche l'île de la personne (Martinique, Guadeloupe, Saint-Martin, Saint-Barth)
   useEffect(() => { premiereVisite().then(async (oui) => { if (!oui) return; const p = await portParPosition(); if (p) app.choisirCommune(p); }); }, []);
   const ile = ileDe(app.e.commune);
@@ -152,8 +156,11 @@ export default function Accueil() {
       {/* Petit assistant d'aide : le pêcheur en rond, en bas à droite */}
       <Pressable onPress={() => { mesurer('aide'); router.push('/aide'); }} accessibilityRole="button" accessibilityLabel={'Une question ? ' + NOM_ASSISTANT + ' vous répond'}
         style={{ position: 'absolute', right: 14, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 999, paddingLeft: 14, padding: 4, borderWidth: 1, borderColor: c.ligne, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 4 }}>
-        <T tresGras>Une question ?</T>
-        <AvatarPecheur taille={46} />
+        <T tresGras>{reponseEquipe ? 'Réponse de l’équipe' : 'Une question ?'}</T>
+        <View>
+          <AvatarPecheur taille={46} />
+          {reponseEquipe ? <View style={{ position: 'absolute', top: 0, right: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: c.alerte, borderWidth: 2, borderColor: '#fff' }} /> : null}
+        </View>
       </Pressable>
       <Feuille visible={choixCommune} onFermer={() => setChoixCommune(false)} titre="Retrait près de…">
         <ChoixPort actuel={app.e.commune} onChoisir={(p) => { app.choisirCommune(p); setChoixCommune(false); }} />

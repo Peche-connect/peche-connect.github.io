@@ -190,3 +190,9 @@ describe('Liste d’attente du lancement', () => {
   test('personne ne relit la liste depuis le site', () => assertFails(getDocs(collection(visiteur(), 'listeAttente'))));
   test('même un client connecté ne la relit pas', () => assertFails(getDocs(collection(qui(...CLIENT_C), 'listeAttente'))));
 });
+
+describe('Questions à l’équipe (Tonton Mano) : serveur uniquement', () => {
+  test('un visiteur ne lit pas les questions', () => assertFails(getDoc(doc(visiteur(), 'aide', 'abcdefghijklmnopqrst'))));
+  test('un client ne liste pas les questions', () => assertFails(getDocs(collection(qui(...CLIENT_C), 'aide'))));
+  test('personne n’écrit directement une question', () => assertFails(setDoc(doc(visiteur(), 'aide', 'x'), { question: 'pirate' })));
+});

@@ -32,7 +32,8 @@ export async function onRequestPost({ request, env }) {
     + 'De : ' + email + '\n'
     + 'Question :\n' + question + '\n\n'
     + (echange ? 'Échange avec Tonton Mano :\n' + echange + '\n\n' : '')
-    + 'Répondez simplement à ce mail : la réponse part directement chez la personne.';
+    + 'Répondez depuis l’Espace équipe › Questions des visiteurs : la réponse s’affiche dans son chat.\n'
+    + 'Ou répondez simplement à ce mail : la réponse part directement chez la personne.';
   try {
     const r = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',

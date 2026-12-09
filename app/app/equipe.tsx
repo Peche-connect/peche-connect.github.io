@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chiffres } from '../src/components/Chiffres';
+import { QuestionsVisiteurs } from '../src/components/QuestionsVisiteurs';
 import { Visiteurs } from '../src/components/Visiteurs';
 import { Bouton, Chip, EnTete, Feuille, T, Vide } from '../src/components/ui';
 import { euro } from '../src/format';
@@ -96,6 +97,9 @@ export default function Equipe() {
       {!t ? <Vide titre="Chargement…" texte="" perso={false} /> : (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
           {info ? <View style={{ backgroundColor: c.doux, borderRadius: 12, padding: 12 }}><T gras>{info}</T></View> : null}
+
+          <T tresGras style={{ fontSize: 18 }}>Questions des visiteurs</T>
+          <QuestionsVisiteurs />
 
           <T tresGras style={{ fontSize: 18 }}>Chiffres</T>
           <Chiffres />
