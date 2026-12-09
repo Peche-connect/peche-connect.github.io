@@ -5,7 +5,7 @@ import { REGLES_ANNULATION } from '../annulation';
 import { SOCIETE } from '../societe';
 
 // Nom du personnage (provisoire, à choisir par l'équipe)
-export const NOM_ASSISTANT = 'Ti-Jo';
+export const NOM_ASSISTANT = 'Tonton Mano';
 
 export type Reponse = { id: string; question: string; reponse: string; mots: string[]; lien?: { titre: string; vers: string } };
 
